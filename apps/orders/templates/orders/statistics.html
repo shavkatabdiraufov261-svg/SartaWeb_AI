@@ -1,0 +1,68 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistika — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-head">
+                <div>
+                    <h2>Statistika</h2>
+                    <p>Zakazlar, mijozlar va qarzlar bo‘yicha umumiy ko‘rsatkichlar.</p>
+                </div>
+                <a href="{% url 'barber_dashboard' %}" class="button button--ghost">← Kabinet</a>
+            </div>
+
+            <div class="stats stats--six">
+                <div class="stat active"><h2 class="counter">{{ totals.all }}</h2><p>Jami zakaz</p></div>
+                <div class="stat active"><h2 class="counter">{{ totals.done }}</h2><p>Tugatilgan</p></div>
+                <div class="stat active"><h2 class="counter">{{ totals.month }}</h2><p>Shu oy tugatilgan</p></div>
+                <div class="stat active"><h2 class="counter">{{ totals.new }}</h2><p>Yangi (kutilmoqda)</p></div>
+                <div class="stat active"><h2 class="counter">{{ totals.cancelled }}</h2><p>Bekor qilingan</p></div>
+                <div class="stat active"><h2 class="counter">{{ totals.customers }}</h2><p>Mijozlar</p></div>
+            </div>
+
+            <div class="debt-total">
+                <div class="debt-total-main">
+                    <span class="debt-total-label">Qaytarilmagan qarzlar</span>
+                    <strong class="debt-total-sum">{{ debt_unpaid|floatformat:"0g" }} <small>so‘m</small></strong>
+                </div>
+                <div class="debt-total-side">
+                    <div><b>{{ debt_unpaid_count }}</b><span>kutilmoqda</span></div>
+                    <div><b>{{ debt_paid_count }}</b><span>to‘langan ({{ debt_paid|floatformat:"0g" }} so‘m)</span></div>
+                </div>
+            </div>
+
+            <div class="ledger-head"><h3>Oxirgi 7 kun</h3></div>
+            <div class="bars bars--days">
+                {% for d in days %}
+                <div class="bar-col">
+                    <b>{{ d.n }}</b>
+                    <div class="bar-track"><span class="bar-fill" style="height: {{ d.pct }}%"></span></div>
+                    <small>{{ d.label }}</small>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="ledger-head ledger-head--paid"><h3>Xizmatlar bo‘yicha</h3></div>
+            <div class="bars">
+                {% for row in by_service %}
+                <div class="bar-row">
+                    <span class="bar-label">{{ row.service }}</span>
+                    <div class="bar-line"><span class="bar-fill-h" style="width: {{ row.pct }}%"></span></div>
+                    <b>{{ row.n }}</b>
+                </div>
+                {% empty %}
+                <div class="ledger-empty"><b>Hali ma’lumot yo‘q</b><span>Zakazlar paydo bo‘lgach, shu yerda ko‘rinadi.</span></div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</body>
+</html>

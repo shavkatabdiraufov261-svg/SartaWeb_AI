@@ -1,0 +1,20 @@
+{# Faqat ko'rish uchun xarita. Kerak: lat, lng, title #}
+<div id="shop-map" class="map-canvas map-canvas--view"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+{{ title|json_script:"shop-map-title" }}
+<script>
+(function () {
+    if (typeof L === 'undefined') { document.getElementById('shop-map').outerHTML = '<p class="empty">Xarita yuklanmadi.</p>'; return; }
+    var pos = [{{ lat|stringformat:"f" }}, {{ lng|stringformat:"f" }}];
+    var title = JSON.parse(document.getElementById('shop-map-title').textContent);
+    var map = L.map('shop-map', { scrollWheelZoom: false }).setView(pos, 16);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    var popup = document.createElement('b');
+    popup.textContent = title;
+    L.marker(pos).addTo(map).bindPopup(popup).openPopup();
+})();
+</script>

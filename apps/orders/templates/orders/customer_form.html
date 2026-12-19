@@ -1,0 +1,37 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mijoz — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-panel">
+            <h1>{% if customer %}Mijozni tahrirlash{% else %}Mijoz qo‘shish{% endif %}</h1>
+            <form method="post" class="auth-form">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <div class="form-row">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+                {% endfor %}
+                <button type="submit" class="button">{% if customer %}Saqlash{% else %}Qo‘shish{% endif %}</button>
+            </form>
+            {% if customer %}
+            <form method="post" action="{% url 'delete_customer' customer.pk %}" class="auth-form" style="margin-top:14px;" onsubmit="return confirm('Mijozni o‘chirasizmi?');">
+                {% csrf_token %}
+                <button type="submit" class="button button--ghost">O‘chirish</button>
+            </form>
+            {% endif %}
+            <p class="auth-note"><a href="{% url 'customers' %}">Mijozlar ro‘yxatiga qaytish</a></p>
+        </div>
+    </div>
+</body>
+</html>

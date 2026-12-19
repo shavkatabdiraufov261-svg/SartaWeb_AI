@@ -1,0 +1,23 @@
+<style>
+    .stars { color: #FFD600; letter-spacing: 2px; white-space: nowrap; }
+    .rating-line { margin: 4px 0 10px; font-weight: 600; }
+    .rating-line small { color: #999; font-weight: 400; }
+    .rating-line--none { color: #777; font-weight: 400; font-size: 14px; }
+    .rev-summary { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; flex-wrap: wrap; }
+    .rev-summary b { font-size: 48px; line-height: 1; color: #FFD600; }
+    .rev-summary .stars { font-size: 24px; }
+    .rev-card { background: #151515; border: 1px solid #2d2d2d; border-radius: 18px; padding: 16px 18px; margin-bottom: 12px; }
+    .rev-card header { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+    .rev-card .who { font-weight: 600; }
+    .rev-card .when { color: #888; font-size: 13px; }
+    .rev-card p { color: #ddd; white-space: pre-line; word-break: break-word; }
+    .rev-card .role { font-size: 12px; background: #2a2a2a; border-radius: 20px; padding: 2px 10px; color: #bbb; margin-left: 6px; }
+    .rev-form { background: #151515; border: 1px solid #FFD600; border-radius: 18px; padding: 18px; margin: 18px 0; display: grid; gap: 12px; }
+    .rev-form textarea { width: 100%; min-height: 90px; background: #0d0d0d; color: #fff; border: 1px solid #333; border-radius: 12px; padding: 12px; font: inherit; resize: vertical; }
+    .star-input { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; gap: 2px; }
+    .star-input input { display: none; }
+    .star-input label { font-size: 38px; line-height: 1; color: #444; cursor: pointer; transition: .15s; }
+    .star-input label:hover, .star-input label:hover ~ label, .star-input input:checked ~ label { color: #FFD600; }
+    .rev-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    .rev-actions .button { padding: 12px 22px; }
+</style>

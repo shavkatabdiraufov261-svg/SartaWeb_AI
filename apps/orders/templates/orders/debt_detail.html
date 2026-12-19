@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qarz tafsiloti — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=12">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 80px;">
+            <div class="section-head">
+                <div><h2>Qarz tafsiloti</h2><p>Mijoz qarzi haqidagi ma’lumotlar.</p></div>
+            </div>
+            <div class="orders-grid">
+                <div class="order-card debt-card">
+                    <div class="order-title">{{ debt.customer_name }}</div>
+                    <div class="debt-amount">{{ debt.amount|floatformat:0 }} so‘m</div>
+                    {% if debt.phone %}<div class="order-meta">📞 {{ debt.phone }}</div>{% endif %}
+                    {% if debt.description %}<p class="debt-description">{{ debt.description|linebreaksbr }}</p>{% endif %}
+                    {% if debt.due_date %}<div class="order-time">📅 Qaytarish sanasi: {{ debt.due_date|date:"d.m.Y" }}</div>{% endif %}
+                    <div class="order-time">Qo‘shilgan: {{ debt.created_at|date:"d.m.Y H:i" }}</div>
+                    <span class="status-pill {% if debt.is_paid %}status-pill--complete{% else %}status-pill--due{% endif %}">{% if debt.is_paid %}To‘langan{% else %}Qaytarilmagan{% endif %}</span>
+                    <div class="detail-actions debt-actions">
+                        <a href="{% url 'edit_debt' debt.pk %}" class="button">Tahrirlash</a>
+                        <form method="post" action="{% url 'toggle_debt_paid' debt.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--debt">{% if debt.is_paid %}Qaytarilmagan deb belgilash{% else %}To‘landi deb belgilash{% endif %}</button>
+                        </form>
+                        <form method="post" action="{% url 'delete_debt' debt.pk %}" onsubmit="return confirm('Bu qarzni o‘chirmoqchimisiz?');">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--ghost">O‘chirish</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <p style="margin-top:30px;"><a href="{% url 'barber_dashboard' %}#debts" class="button button--ghost">Qarzlar bo‘limiga qaytish</a></p>
+        </section>
+    </div>
+</body>
+</html>

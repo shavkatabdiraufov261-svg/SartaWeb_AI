@@ -1,0 +1,210 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI maslahatchi — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=24">
+    <style>
+        .ai-wrap { max-width: 820px; margin: 0 auto; padding: 32px 16px 48px; }
+        .ai-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+        .ai-head h2 { margin: 0; }
+        .ai-head p { margin: 4px 0 0; color: #aaa; }
+        .ai-box { background: #161616; border: 1px solid #2a2a2a; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; }
+        .ai-log { padding: 20px; height: 56vh; min-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+        .ai-msg { max-width: 88%; padding: 12px 16px; border-radius: 18px; line-height: 1.55; word-wrap: break-word; }
+        .ai-msg--bot { background: #232323; align-self: flex-start; border-bottom-left-radius: 6px; }
+        .ai-msg--me { background: #FFD600; color: #111; align-self: flex-end; border-bottom-right-radius: 6px; }
+        .ai-msg img { display: block; max-width: 220px; border-radius: 12px; margin-bottom: 8px; }
+        .ai-msg--typing { color: #aaa; font-style: italic; }
+        .ai-cards { display: grid; gap: 10px; margin-top: 12px; }
+        .ai-card { background: #111; border: 1px solid #333; border-radius: 16px; padding: 12px 14px; }
+        .ai-card strong { display: block; font-size: 1.02rem; }
+        .ai-card small { color: #aaa; display: block; margin: 2px 0 10px; }
+        .ai-card .ai-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .ai-card .button { padding: 9px 16px; font-size: .9rem; }
+        .ai-chips { display: flex; gap: 8px; flex-wrap: wrap; padding: 0 20px 14px; }
+        .ai-chip { background: #1f1f1f; color: #fff; border: 1px solid #3a3a3a; border-radius: 50px; padding: 8px 14px; cursor: pointer; font: inherit; font-size: .88rem; }
+        .ai-chip:hover { border-color: #FFD600; color: #FFD600; }
+        .ai-form { border-top: 1px solid #2a2a2a; padding: 14px; display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+        .ai-form textarea { flex: 1 1 220px; resize: none; background: #0d0d0d; color: #fff; border: 1px solid #333; border-radius: 16px; padding: 12px 14px; font: inherit; max-height: 140px; }
+        .ai-form textarea:focus { outline: none; border-color: #FFD600; }
+        .ai-attach { cursor: pointer; background: #1f1f1f; border: 1px solid #3a3a3a; border-radius: 50px; padding: 12px 16px; white-space: nowrap; }
+        .ai-attach input { display: none; }
+        .ai-preview { display: none; align-items: center; gap: 8px; width: 100%; color: #aaa; font-size: .88rem; }
+        .ai-preview img { height: 48px; border-radius: 8px; }
+        .ai-preview button { background: none; border: 0; color: #ff6b6b; cursor: pointer; font: inherit; }
+        .ai-note { color: #888; font-size: .82rem; margin-top: 12px; }
+        @media (max-width: 600px) { .ai-log { height: 50vh; } .ai-msg { max-width: 94%; } }
+    </style>
+</head>
+<body>
+    <div class="app-shell">
+        <div class="ai-wrap">
+            <div class="ai-head">
+                <div>
+                    <h2>🤖 AI maslahatchi</h2>
+                    <p>Savol bering yoki rasmingizni yuklang: soch turmagi va sartarosh tanlab beraman.</p>
+                </div>
+                <a href="{% url 'client_dashboard' %}" class="button button--ghost">← Kabinetga</a>
+            </div>
+
+            <div class="ai-box">
+                <div class="ai-log" id="log" aria-live="polite"></div>
+                <div class="ai-chips" id="chips">
+                    <button class="ai-chip" type="button">Qanday zakaz beraman?</button>
+                    <button class="ai-chip" type="button">Qanday xizmatlar bor?</button>
+                    <button class="ai-chip" type="button">Menga qaysi soch turmagi yarashadi?</button>
+                    <button class="ai-chip" type="button">Eng yaxshi sartaroshni tavsiya qiling</button>
+                    <button class="ai-chip" type="button">Rasmimdagi soch turmagini o‘zgartirib ko‘rsat</button>
+                </div>
+                <form class="ai-form" id="form" autocomplete="off">
+                    <div class="ai-preview" id="preview"><img id="preview-img" alt=""><span>Rasm biriktirildi</span><button type="button" id="preview-clear">Olib tashlash</button></div>
+                    <label class="ai-attach" title="Rasm yuklash">📷 Rasm<input type="file" id="image" accept="image/*"></label>
+                    <textarea id="text" rows="1" placeholder="Savolingizni yozing..." maxlength="2000"></textarea>
+                    <button class="button" type="submit" id="send">Yuborish</button>
+                </form>
+            </div>
+            <p class="ai-note">🔒 Rasm tahlil va soch turmagini ko‘rsatish uchun Google Gemini AI ga yuboriladi va saytda saqlanmaydi. Maslahatlar tibbiy tashxis emas; sartaroshlar tavsiyasi baho va profil ma'lumotlariga asoslanadi.</p>
+        </div>
+    </div>
+
+<script>
+(function () {
+    var SEND_URL = "{% url 'client_ai_send' %}";
+    var CSRF = "{{ csrf_token }}";
+    var log = document.getElementById('log'), form = document.getElementById('form');
+    var text = document.getElementById('text'), fileInput = document.getElementById('image');
+    var preview = document.getElementById('preview'), previewImg = document.getElementById('preview-img');
+    var sendBtn = document.getElementById('send'), chips = document.getElementById('chips');
+    var history = [], photoNotes = '', busy = false, lastImageFile = null;
+
+    function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    function md(s) {
+        return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/^\s*[-*] /gm, '• ').replace(/\n/g, '<br>');
+    }
+    function scroll() { log.scrollTop = log.scrollHeight; }
+    function bubble(kind) {
+        var d = document.createElement('div');
+        d.className = 'ai-msg ai-msg--' + kind;
+        log.appendChild(d); return d;
+    }
+    function bot(reply) { var b = bubble('bot'); b.innerHTML = md(reply); scroll(); return b; }
+
+    function addCards(bubbleEl, barbers) {
+        if (!barbers || !barbers.length) return;
+        var wrap = document.createElement('div'); wrap.className = 'ai-cards';
+        barbers.forEach(function (b) {
+            var c = document.createElement('div'); c.className = 'ai-card';
+            var name = document.createElement('strong'); name.textContent = b.name;
+            var meta = document.createElement('small');
+            var bits = [];
+            if (b.shop) bits.push('🏪 ' + b.shop);
+            if (b.rating) bits.push('⭐ ' + b.rating + ' (' + b.reviews + ' baho)'); else bits.push('Hali baholanmagan');
+            if (b.experience !== null && b.experience !== undefined) bits.push('✂️ ' + b.experience + ' yil');
+            if (b.address) bits.push('📍 ' + b.address);
+            meta.textContent = bits.join(' · ');
+            var acts = document.createElement('div'); acts.className = 'ai-actions';
+            var a1 = document.createElement('a'); a1.className = 'button button--ghost'; a1.href = b.profile_url; a1.textContent = 'Profil';
+            var a2 = document.createElement('a'); a2.className = 'button'; a2.href = b.book_url; a2.textContent = 'Zakaz berish';
+            acts.appendChild(a1); acts.appendChild(a2);
+            c.appendChild(name); c.appendChild(meta); c.appendChild(acts); wrap.appendChild(c);
+        });
+        bubbleEl.appendChild(wrap);
+    }
+
+    function setImage(file) {
+        if (!file) { preview.style.display = 'none'; previewImg.removeAttribute('src'); return; }
+        previewImg.src = URL.createObjectURL(file); preview.style.display = 'flex';
+    }
+    fileInput.addEventListener('change', function () { if (fileInput.files[0]) lastImageFile = fileInput.files[0]; setImage(fileInput.files[0]); });
+    document.getElementById('preview-clear').addEventListener('click', function () { fileInput.value = ''; lastImageFile = null; setImage(null); });
+    text.addEventListener('input', function () { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 140) + 'px'; });
+    text.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
+    chips.addEventListener('click', function (e) {
+        if (e.target.classList.contains('ai-chip')) { text.value = e.target.textContent; form.requestSubmit(); }
+    });
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (busy) return;
+        var msg = text.value.trim();
+        var imageRequest = /(rasm yarat|rasmda ko.rsat|surat yarat|sochimni o.gartir|soch turmagini o.gartir|o.gartirib|o‘zgartirib|menga mos soch|yangi soch turmak|soch turmagimni)/i.test(msg);
+        var file = fileInput.files[0] || (imageRequest ? lastImageFile : null);
+        if (!msg && !file) return;
+        busy = true; sendBtn.disabled = true; chips.style.display = 'none';
+
+        var me = bubble('me');
+        if (file) { var im = document.createElement('img'); im.src = URL.createObjectURL(file); me.appendChild(im); }
+        if (msg) { var sp = document.createElement('span'); sp.textContent = msg; me.appendChild(sp); }
+        var typing = bubble('bot'); typing.classList.add('ai-msg--typing'); typing.textContent = 'Yozmoqda…'; scroll();
+
+        var fd = new FormData();
+        fd.append('message', msg); fd.append('history', JSON.stringify(history)); fd.append('photo_notes', photoNotes);
+        if (file) fd.append('image', file);
+        text.value = ''; text.style.height = 'auto'; fileInput.value = ''; setImage(null);
+
+        fetch(SEND_URL, { method: 'POST', body: fd, headers: { 'X-CSRFToken': CSRF }, credentials: 'same-origin' })
+            .then(async function (r) {
+                if (!r.ok) { var err = await r.json(); throw new Error(err.error || 'Xatolik yuz berdi.'); }
+                if ((r.headers.get('content-type') || '').indexOf('application/json') !== -1) {
+                    var jsonData = await r.json();
+                    typing.remove();
+                    var jsonAnswer = bot(jsonData.reply || 'Tayyor!');
+                    if (jsonData.generated_image) {
+                        var generated = document.createElement('img');
+                        generated.alt = 'Siz uchun yaratilgan soch turmagi';
+                        generated.style.maxWidth = '100%'; generated.style.width = 'min(100%, 440px)';
+                        generated.style.borderRadius = '14px'; generated.style.marginTop = '12px';
+                        generated.src = 'data:' + (jsonData.generated_mime || 'image/png') + ';base64,' + jsonData.generated_image;
+                        jsonAnswer.appendChild(generated);
+                        var download = document.createElement('a'); download.href = generated.src;
+                        download.download = 'sartaweb-soch-turmagi.png'; download.textContent = '⬇ Rasmni saqlash';
+                        download.style.display = 'inline-block'; download.style.marginTop = '10px'; download.style.color = '#FFD600';
+                        jsonAnswer.appendChild(document.createElement('br')); jsonAnswer.appendChild(download);
+                    }
+                    history.push({ role: 'user', content: msg || '(rasm yuborildi)' });
+                    history.push({ role: 'assistant', content: jsonData.reply || 'Tayyor!' });
+                    if (jsonData.photo_notes) photoNotes = jsonData.photo_notes;
+                    return;
+                }
+                var answer = bubble('bot');
+                typing.remove();
+                var reader = r.body.getReader();
+                var decoder = new TextDecoder();
+                var buffer = '', full = '', finalData = null;
+                while (true) {
+                    var part = await reader.read();
+                    if (part.done) break;
+                    buffer += decoder.decode(part.value, {stream: true});
+                    var events = buffer.split('\n\n'); buffer = events.pop();
+                    events.forEach(function (event) {
+                        var line = event.split('\n').find(function (x) { return x.indexOf('data:') === 0; });
+                        if (!line) return;
+                        try {
+                            var item = JSON.parse(line.slice(5).trim());
+                            if (item.type === 'token') { full += item.text; answer.innerHTML = md(full); scroll(); }
+                            if (item.type === 'done') finalData = item;
+                            if (item.type === 'error') throw new Error(item.error);
+                        } catch (e) { if (e instanceof SyntaxError) return; throw e; }
+                    });
+                }
+                if (!finalData) throw new Error('AI javobi to‘liq kelmadi. Qayta urinib ko‘ring.');
+                history.push({ role: 'user', content: msg || '(rasm yuborildi)' });
+                history.push({ role: 'assistant', content: finalData.reply || full });
+                if (finalData.photo_notes) photoNotes = finalData.photo_notes;
+                addCards(answer, finalData.barbers);
+                scroll();
+            })
+            .catch(function (err) { typing.remove(); bot('⚠️ ' + (err.message || 'Internet bilan aloqa uzildi.')); })
+            .finally(function () { busy = false; sendBtn.disabled = false; text.focus(); });
+    });
+
+    bot('Assalomu alaykum! 👋 Men SartaWeb AI maslahatchisiman. Saytga oid savollarga javob beraman. 📷 Rasmingizni yuklasangiz, yuzingizga yarashadigan soch turmaklarini aytaman, soch muammolaringizni ko‘rib maslahat beraman va kerakli xizmat uchun eng mos sartaroshni tavsiya qilaman.');
+})();
+</script>
+</body>
+</html>

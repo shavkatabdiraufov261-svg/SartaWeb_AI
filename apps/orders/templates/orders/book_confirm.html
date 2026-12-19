@@ -1,0 +1,43 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zakazni tasdiqlash — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-head">
+                <h2>Zakazni tasdiqlang</h2>
+                <p>Ma’lumotlarni tekshiring.</p>
+            </div>
+            <div class="orders-grid">
+                <div class="order-card">
+                    <div class="order-title">{{ shop.display_name }}{% if shop.shop_name %} <small class="shop-sub">· {{ shop.shop_name }}</small>{% endif %}</div>
+                    <div class="order-meta">
+                        💇 {{ service }} ({{ duration }} daqiqa)<br>
+                        👤 {{ name }}<br>
+                        📞 {{ phone }}
+                    </div>
+                    <div class="order-time">📅 {{ start|date:"d.m.Y H:i" }} – {{ end|date:"H:i" }}</div>
+                    <form method="post" class="card-actions">
+                        {% csrf_token %}
+                        <input type="hidden" name="service" value="{{ service }}">
+                        <input type="hidden" name="date" value="{{ date }}">
+                        <input type="hidden" name="time" value="{{ time }}">
+                        <input type="hidden" name="name" value="{{ name }}">
+                        <input type="hidden" name="phone" value="{{ phone }}">
+                        <input type="hidden" name="confirm" value="1">
+                        <button type="submit" class="button">Zakazni tasdiqlash</button>
+                        <a href="{% url 'book_shop' shop.pk %}?service={{ service|urlencode }}&date={{ date }}" class="button button--ghost">Orqaga</a>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+</body>
+</html>

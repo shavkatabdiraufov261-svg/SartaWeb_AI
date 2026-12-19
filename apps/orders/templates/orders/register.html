@@ -1,0 +1,62 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ro'yxatdan o'tish</title>
+
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=12">
+</head>
+<body>
+
+<div class="auth-page">
+
+    <div class="auth-panel">
+
+        <h1>Ro'yxatdan o'tish</h1>
+
+        <form method="POST" class="auth-form">
+
+            {% csrf_token %}
+
+            {% for field in form %}
+
+            <div class="form-group">
+
+                <label>{{ field.label }}</label>
+
+                {{ field }}
+
+                {% if field.errors %}
+                <small class="error">
+                    {{ field.errors }}
+                </small>
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+            <button class="btn" type="submit">
+                Ro'yxatdan o'tish
+            </button>
+
+        </form>
+
+        <p class="login-link">
+            Hisobingiz bormi?
+
+            <a href="{% url 'login' %}">
+                Kirish
+            </a>
+
+        </p>
+
+    </div>
+
+</div>
+
+</body>
+</html>

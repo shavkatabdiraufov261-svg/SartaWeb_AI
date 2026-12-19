@@ -1,0 +1,71 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zakaz qoʻshish</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-panel">
+            <h1>{% if order %}Zakazni tahrirlash{% else %}Zakaz qoʻshish{% endif %}</h1>
+            <form method="post" class="auth-form" onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                <div class="form-row">
+                    {{ form.customer_name.label_tag }}
+                    {{ form.customer_name }}
+                    {{ form.customer_name.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.barber_name.label_tag }}
+                    {{ form.barber_name }}
+                    {{ form.barber_name.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.service.label_tag }}
+                    {{ form.service }}
+                    {{ form.service.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.scheduled_at.label_tag }}
+                    {{ form.scheduled_at }}
+                    {{ form.scheduled_at.errors }}
+                </div>
+                <div class="form-row">
+                    {{ form.end_at.label_tag }}
+                    {{ form.end_at }}
+                    {{ form.end_at.errors }}
+                </div>
+                <button type="submit" class="button">{% if order %}O'zgartirish{% else %}Zakaz qoʻshish{% endif %}</button>
+            </form>
+            <p class="auth-note"><a href="{% url 'barber_dashboard' %}">Bosh sahifaga qaytish</a></p>
+        </div>
+    </div>
+    <script>
+    (function () {
+        var start = document.getElementById('id_scheduled_at');
+        var end = document.getElementById('id_end_at');
+        if (!start || !end) return;
+        function pad(n) { return String(n).padStart(2, '0'); }
+        function fmt(d) {
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+        }
+        start.addEventListener('change', function () {
+            if (!start.value) return;
+            end.min = start.value;
+            // Tugash vaqti bo'sh yoki boshlanishdan oldin bo'lsa, 30 daqiqa keyingisini qo'yamiz
+            if (!end.value || end.value <= start.value) {
+                var d = new Date(start.value);
+                d.setMinutes(d.getMinutes() + 30);
+                end.value = fmt(d);
+            }
+        });
+        if (start.value) end.min = start.value;
+    })();
+    </script>
+</body>
+</html>

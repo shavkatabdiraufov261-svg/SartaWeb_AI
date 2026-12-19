@@ -1,0 +1,33 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% if debt %}Qarzni tahrirlash{% else %}Qarz qo‘shish{% endif %} — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=12">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-panel">
+            <h1>{% if debt %}Qarzni tahrirlash{% else %}Qarz qo‘shish{% endif %}</h1>
+            <p class="form-intro">Mijoz va qarz summasi haqidagi ma’lumotlarni kiriting.</p>
+            <form method="post" class="auth-form" onsubmit="this.querySelector('button[type=submit]').disabled = true;">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                <div class="form-row">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+                    {{ field.errors }}
+                </div>
+                {% endfor %}
+                <button type="submit" class="button button--debt">{% if debt %}Saqlash{% else %}Qarz qo‘shish{% endif %}</button>
+            </form>
+            <p class="auth-note"><a href="{% url 'barber_dashboard' %}#debts">Qarzlar bo‘limiga qaytish</a></p>
+        </div>
+    </div>
+</body>
+</html>

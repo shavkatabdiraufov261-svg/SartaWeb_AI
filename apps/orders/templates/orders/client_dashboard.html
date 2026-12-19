@@ -1,0 +1,162 @@
+{% load static review_extras %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mijoz kabineti — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=24">
+    {% include 'reviews/_styles.html' %}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-shell">
+
+        <header class="hero">
+            <div class="brand-bar brand-bar--auth">
+                <a href="{% url 'home' %}" class="brand-logo">
+                    <img src="{% static 'orders/brend.png' %}" alt="SartaWeb Logo">
+                </a>
+                <nav class="brand-nav">
+                    <a href="#shops">Sartaroshxonalar</a>
+                    <a href="#my-orders">Zakazlarim</a>
+                    <a href="{% url 'client_ai' %}">🤖 AI maslahatchi</a>
+                    <a href="{% url 'site_comments' %}">Izohlar</a>
+                    <a href="#contact">Kontakt</a>
+                </nav>
+                <div class="auth-links">
+                    <span class="user-email">{{ user.email|default:user.username }}</span>
+                    <a class="button button--ghost" href="{% url 'logout' %}">Chiqish</a>
+                </div>
+            </div>
+
+            <div class="hero-main">
+                <div>
+                    <span class="eyebrow">👤 MIJOZ KABINETI</span>
+                    <h1>Sartaroshxonani tanlang,<br>bo‘sh vaqtga yoziling</h1>
+                    <p>Xizmat turini va qulay vaqtni tanlang, ism va telefoningizni kiriting — zakazingiz sartaroshga yuboriladi.</p>
+                    <a href="#shops" class="button">Sartaroshxonalarni ko‘rish</a>
+                    <a href="{% url 'client_ai' %}" class="button button--ghost">🤖 AI maslahatchi</a>
+                </div>
+                <div class="hero-meta">
+                    <h2>📊 Mening zakazlarim</h2>
+                    <div class="dashboard-item"><span>Kelayotgan</span><strong>{{ upcoming|length }}</strong></div>
+                    <div class="dashboard-item"><span>Oldingi</span><strong>{{ past|length }}</strong></div>
+                    <div class="dashboard-item"><span>Sartaroshxonalar</span><strong>{{ shops|length }}</strong></div>
+                </div>
+            </div>
+        </header>
+
+        {% include 'orders/_flash.html' %}
+
+        <!-- SARTAROSHXONALAR -->
+        <section class="section reveal" id="shops">
+            <div class="section-head">
+                <div>
+                    <h2>Sartaroshxonalar</h2>
+                    <p>Birini tanlang va zakaz bering.</p>
+                </div>
+            </div>
+            <form class="finder" method="get" action="{% url 'client_dashboard' %}#shops" role="search">
+                <label class="finder-field" for="shop-search-input">
+                    <svg class="finder-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="sr-only">Sartaroshxona qidirish</span>
+                    <input id="shop-search-input" type="search" name="q" value="{{ q }}" placeholder="Ismi, sartaroshxona nomi yoki manzili" autocomplete="off">
+                </label>
+                {% if q %}<a class="finder-clear" href="{% url 'client_dashboard' %}#shops">Tozalash</a>{% endif %}
+                <button type="submit" class="finder-btn">Qidirish</button>
+            </form>
+            {% if map_shops %}
+            <details class="shops-map" {% if q %}open{% endif %}>
+                <summary>🗺 Xaritada ko‘rish ({{ map_shops|length }})</summary>
+                {% include 'orders/_map_all.html' %}
+            </details>
+            {% endif %}
+            <div class="orders-grid">
+                {% for shop in shops %}
+                <a href="{% url 'shop_detail' shop.pk %}" class="order-card-link">
+                    <div class="order-card">
+                        <div class="order-title">{{ shop.full_name }}</div>
+                        {% if shop.review_count %}<div class="rating-line"><span class="stars">{{ shop.rating_avg|stars }}</span> {{ shop.rating_avg }} <small>({{ shop.review_count }} baho)</small></div>
+                        {% else %}<div class="rating-line rating-line--none">Hali baholanmagan</div>{% endif %}
+                        <div class="order-meta">
+                            {% if shop.shop_name %}🏪 {{ shop.shop_name }}<br>{% endif %}
+                            {% if shop.address %}📍 {{ shop.address }}{% if shop.has_location %} · <span class="on-map">xaritada bor</span>{% endif %}<br>{% elif shop.has_location %}📍 <span class="on-map">xaritada bor</span><br>{% endif %}
+                            {% if shop.phone %}📞 {{ shop.phone }}{% endif %}
+                        </div>
+                        <span class="status-pill status-pill--pending">Zakaz berish →</span>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="empty">{% if q %}Qidiruv bo‘yicha sartaroshxona topilmadi.{% else %}Hozircha sartaroshxona yo‘q.{% endif %}</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- ZAKAZLARIM -->
+        <section class="section reveal" id="my-orders">
+            <div class="section-head">
+                <h2>Kelayotgan zakazlarim</h2>
+                <p>Yuborilgan va tasdiqlangan zakazlar.</p>
+            </div>
+            <div class="orders-grid">
+                {% for order in upcoming %}
+                <div class="order-card">
+                    <div class="order-title">{{ order.owner.profile.display_name }}</div>
+                    <div class="order-meta">💇 {{ order.service }}<br>👤 {{ order.customer_name }}{% if order.customer_phone %} · {{ order.customer_phone }}{% endif %}</div>
+                    <div class="order-time">📅 {{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                    {% if order.status == 'new' %}<span class="status-pill status-pill--pending">Tasdiq kutilmoqda</span>
+                    {% else %}<span class="status-pill status-pill--complete">Tasdiqlandi</span>{% endif %}
+                </div>
+                {% empty %}
+                <p class="empty">Kelayotgan zakaz yo‘q.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="section reveal" id="past-orders">
+            <div class="section-head">
+                <h2>Oldingi zakazlarim</h2>
+                <p>Tugagan yoki bekor qilingan zakazlar.</p>
+            </div>
+            <div class="orders-grid">
+                {% for order in past %}
+                <div class="order-card">
+                    <div class="order-title">{{ order.owner.profile.display_name }}</div>
+                    <div class="order-meta">💇 {{ order.service }}</div>
+                    <div class="order-time">{{ order.scheduled_at|date:"d.m.Y H:i" }}</div>
+                    {% if order.status == 'cancelled' %}<span class="status-pill status-pill--due">Bekor qilindi</span>
+                    {% else %}<span class="status-pill status-pill--complete">Tugatildi</span>{% endif %}
+                </div>
+                {% empty %}
+                <p class="empty">Oldingi zakaz yo‘q.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        {% include 'orders/_footer.html' %}
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.copy-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                var value = item.dataset.copy;
+                if (!value) return;
+                navigator.clipboard.writeText(value).then(function () {
+                    var original = item.textContent;
+                    item.textContent = original + ' — Nusxa olindi!';
+                    setTimeout(function () { item.textContent = original; }, 1500);
+                });
+            });
+        });
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.reveal').forEach(function (el) { observer.observe(el); });
+    });
+    </script>
+</body>
+</html>

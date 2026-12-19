@@ -1,0 +1,170 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Obuna — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}">
+    <style>
+        .sub-panel { width: 480px; max-width: 100%; }
+        .sub-price { text-align: center; margin: 4px 0 22px; }
+        .sub-price b { display: block; font-size: 56px; line-height: 1.1; color: #FFD600; font-weight: 800; }
+        .sub-price span { font-size: 20px; color: #ddd; font-weight: 600; }
+        .sub-card { background: #0d0d0d; border: 1px dashed #FFD600; border-radius: 18px; padding: 18px; text-align: center; margin-bottom: 22px; }
+        .sub-card small { color: #999; display: block; margin-bottom: 6px; }
+        .sub-card .num { font-size: 26px; font-weight: 700; letter-spacing: 2px; word-spacing: 4px; }
+        .sub-card button { margin-top: 12px; padding: 9px 20px; font-size: 14px; }
+        .sub-steps { color: #bbb; font-size: 14px; padding-left: 20px; margin-bottom: 22px; display: grid; gap: 4px; }
+        .drop { display: block; position: relative; overflow: hidden; border: 2px dashed #3a3a3a; border-radius: 18px; padding: 26px 16px; text-align: center; cursor: pointer; color: #aaa; transition: .2s; }
+        .drop:hover { border-color: #FFD600; color: #fff; }
+        .drop input[type=file] { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 2; }
+        .drop .picked { color: #fff; word-break: break-all; margin-top: 6px; }
+        .drop img { max-height: 240px; margin: 0 auto 10px; border-radius: 12px; }
+        .drop .ico { font-size: 34px; }
+        .sub-note { text-align: center; padding: 16px; border-radius: 16px; margin-bottom: 18px; }
+        .sub-note--ok { background: rgba(60, 200, 110, .12); border: 1px solid #2f9e5c; }
+        .sub-note--wait { background: rgba(255, 214, 0, .10); border: 1px solid #FFD600; }
+        .sub-note--bad { background: rgba(255, 100, 100, .10); border: 1px solid #ff6464; }
+        .sub-msg { background: rgba(60, 200, 110, .12); border: 1px solid #2f9e5c; border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; text-align: center; }
+        .sub-links { display: flex; gap: 10px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+        @media (max-width: 520px) { .sub-price b { font-size: 44px; } .sub-card .num { font-size: 21px; letter-spacing: 1px; } .auth-panel.sub-panel { padding: 28px 20px; } }
+    </style>
+</head>
+<body>
+<div class="auth-page">
+    <div class="auth-panel sub-panel">
+        <h1>Obuna</h1>
+
+        {% for message in messages %}
+            <div class="sub-msg">{{ message }}</div>
+        {% endfor %}
+
+        {% if active %}
+            <div class="sub-note sub-note--ok">
+                ✅ Obunangiz faol{% if paid_until %}: <b>{{ paid_until|date:"d.m.Y" }}</b> gacha{% endif %}.
+            </div>
+            <div class="sub-links">
+                <a class="button" href="{% url 'role_redirect' %}">Kabinetga o‘tish</a>
+            </div>
+        {% else %}
+            <div class="sub-price">
+                <b>{{ price }} so‘m</b>
+                <span>oyiga</span>
+            </div>
+
+            {% if pending %}
+                <div class="sub-note sub-note--wait">
+                    ⏳ Chekingiz yuborildi va tekshirilmoqda.<br>
+                    Tasdiqlangach, obunangiz avtomatik faollashadi.
+                </div>
+            {% else %}
+                {% if rejected %}
+                    <div class="sub-note sub-note--bad">
+                        ❌ Oldingi chekingiz tasdiqlanmadi. Iltimos, to‘g‘ri chekni qayta yuboring.
+                    </div>
+                {% endif %}
+
+                <div class="sub-card">
+                    <small>Plastik karta raqami</small>
+                    <div class="num" id="cardNum">{{ card }}</div>
+                    <button type="button" class="button button--ghost" id="copyBtn">📋 Nusxa olish</button>
+                </div>
+
+                <ol class="sub-steps">
+                    <li>Yuqoridagi kartaga <b>{{ price }} so‘m</b> o‘tkazing.</li>
+                    <li>To‘lov chekining skrinshotini oling.</li>
+                    <li>Uni pastga joylang va “Chekni yuborish” tugmasini bosing.</li>
+                </ol>
+
+                <form method="post" enctype="multipart/form-data" class="auth-form">
+                    {% csrf_token %}
+                    <label class="drop" id="drop">
+                        <div id="dropEmpty">
+                            <div class="ico">📸</div>
+                            <div><b>Chek rasmini shu yerga joylang</b></div>
+                            <div style="font-size:13px;margin-top:4px">Bosing va galereyadan rasmni tanlang (yoki kamera bilan oling)</div>
+                        </div>
+                        <img id="preview" alt="" hidden>
+                        <div class="picked" id="pickedName" hidden></div>
+                        {{ form.screenshot }}
+                    </label>
+                    {{ form.screenshot.errors }}
+                    <button type="submit" class="button" id="sendBtn" disabled>Chekni yuborish</button>
+                </form>
+            {% endif %}
+
+            <div class="sub-links">
+                <a class="button button--ghost" href="{% url 'home' %}">Bosh sahifa</a>
+                <a class="button button--ghost" href="{% url 'logout' %}">Chiqish</a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+(function () {
+    var copy = document.getElementById('copyBtn');
+    if (copy) copy.addEventListener('click', function () {
+        var text = document.getElementById('cardNum').textContent.replace(/\s+/g, '');
+        function done() { copy.textContent = '✅ Nusxa olindi'; setTimeout(function () { copy.textContent = '📋 Nusxa olish'; }, 2000); }
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done);
+        else { var t = document.createElement('textarea'); t.value = text; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+    });
+
+    var input = document.querySelector('#drop input[type=file]');
+    if (!input) return;
+    var form = input.form, sendBtn = document.getElementById('sendBtn'), img = document.getElementById('preview');
+
+    // Telefon rasmlari katta (5–12 MB) va ba'zan HEIC bo'ladi: yuborishdan oldin JPEG'ga o'tkazib kichraytiramiz.
+    function shrink(file) {
+        return new Promise(function (resolve) {
+            var okType = /^image\/(jpeg|png|webp)$/.test(file.type);
+            if (okType && file.size < 1500000) return resolve(file);
+            var url = URL.createObjectURL(file), im = new Image();
+            im.onload = function () {
+                try {
+                    var k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+                    var c = document.createElement('canvas');
+                    c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+                    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+                    c.toBlob(function (blob) {
+                        URL.revokeObjectURL(url);
+                        resolve(blob ? new File([blob], 'chek.jpg', { type: 'image/jpeg' }) : file);
+                    }, 'image/jpeg', 0.85);
+                } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+            };
+            im.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+            im.src = url;
+        });
+    }
+
+    input.addEventListener('change', function () {
+        var f = input.files && input.files[0];
+        if (!f) return;
+        sendBtn.disabled = true; sendBtn.textContent = 'Rasm tayyorlanmoqda...';
+        document.getElementById('dropEmpty').style.display = 'none';
+        shrink(f).then(function (small) {
+            if (small !== f) {
+                try { var dt = new DataTransfer(); dt.items.add(small); input.files = dt.files; } catch (e) { small = f; }
+            }
+            var fin = input.files[0] || small;
+            var url = URL.createObjectURL(fin);
+            img.onerror = function () {
+                img.hidden = true;
+                var n = document.getElementById('pickedName'); n.hidden = false; n.textContent = '✅ Rasm tanlandi: ' + fin.name;
+            };
+            img.onload = function () { document.getElementById('pickedName').hidden = true; };
+            img.src = url; img.hidden = false;
+            sendBtn.disabled = false; sendBtn.textContent = 'Chekni yuborish';
+        });
+    });
+
+    form.addEventListener('submit', function () {
+        sendBtn.disabled = true; sendBtn.textContent = 'Yuborilmoqda...';
+    });
+})();
+</script>
+</body>
+</html>

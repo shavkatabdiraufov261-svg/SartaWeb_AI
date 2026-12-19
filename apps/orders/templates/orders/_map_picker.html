@@ -1,0 +1,132 @@
+{# Xaritadan manzil tanlash. Kerak: form (latitude, longitude, address maydonlari bilan) #}
+{{ form.latitude }}{{ form.longitude }}
+<div class="form-row map-picker" id="map-picker">
+    <label>Xaritadan aniq joyni belgilang</label>
+    <div class="map-picker__bar">
+        <input type="search" id="map-search" class="form-control" placeholder="Manzil yoki joy nomini yozing (masalan: Chilonzor, Toshkent)" autocomplete="off">
+        <button type="button" class="button button--ghost" id="map-search-btn">Qidirish</button>
+        <button type="button" class="button button--ghost" id="map-locate-btn">📍 Mening joylashuvim</button>
+    </div>
+    <ul class="map-picker__results" id="map-results" hidden></ul>
+    <div id="map-canvas" class="map-canvas" role="application" aria-label="Xarita"></div>
+    <p class="map-picker__hint" id="map-hint">Xaritada bosing yoki belgini suring — joylashuv saqlanadi.</p>
+    <button type="button" class="map-picker__clear" id="map-clear" hidden>Joylashuvni o‘chirish</button>
+</div>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+    var latEl = document.getElementById('id_latitude');
+    var lngEl = document.getElementById('id_longitude');
+    var addrEl = document.getElementById('id_address');
+    var hint = document.getElementById('map-hint');
+    var clearBtn = document.getElementById('map-clear');
+    var results = document.getElementById('map-results');
+    var searchEl = document.getElementById('map-search');
+    if (!latEl || !lngEl || typeof L === 'undefined') {
+        hint.textContent = 'Xarita yuklanmadi. Internetni tekshirib, sahifani yangilang.';
+        return;
+    }
+
+    var DEFAULT = [41.3111, 69.2797]; // Toshkent
+    var lat = parseFloat(latEl.value), lng = parseFloat(lngEl.value);
+    var hasPoint = !isNaN(lat) && !isNaN(lng);
+    var map = L.map('map-canvas').setView(hasPoint ? [lat, lng] : DEFAULT, hasPoint ? 16 : 12);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+
+    var marker = null;
+    var addressTouched = !!(addrEl && addrEl.value.trim());
+    if (addrEl) addrEl.addEventListener('input', function () { addressTouched = true; });
+
+    function setPoint(la, ln, opts) {
+        opts = opts || {};
+        latEl.value = la.toFixed(6);
+        lngEl.value = ln.toFixed(6);
+        if (!marker) {
+            marker = L.marker([la, ln], { draggable: true }).addTo(map);
+            marker.on('dragend', function () {
+                var p = marker.getLatLng();
+                setPoint(p.lat, p.lng, { reverse: true });
+            });
+        } else {
+            marker.setLatLng([la, ln]);
+        }
+        clearBtn.hidden = false;
+        hint.textContent = '✅ Joylashuv belgilandi (' + la.toFixed(5) + ', ' + ln.toFixed(5) + ').';
+        if (opts.pan) map.setView([la, ln], Math.max(map.getZoom(), 16));
+        if (opts.reverse) reverse(la, ln);
+    }
+
+    function reverse(la, ln) {
+        if (!addrEl || addressTouched) return;
+        fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=uz,ru&lat=' + la + '&lon=' + ln)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.display_name && !addressTouched) {
+                    addrEl.value = d.display_name.split(', ').slice(0, 4).join(', ');
+                }
+            }).catch(function () {});
+    }
+
+    if (hasPoint) setPoint(lat, lng);
+
+    map.on('click', function (e) { setPoint(e.latlng.lat, e.latlng.lng, { reverse: true }); });
+
+    clearBtn.addEventListener('click', function () {
+        latEl.value = ''; lngEl.value = '';
+        if (marker) { map.removeLayer(marker); marker = null; }
+        clearBtn.hidden = true;
+        hint.textContent = 'Xaritada bosing yoki belgini suring — joylashuv saqlanadi.';
+    });
+
+    function search() {
+        var q = searchEl.value.trim();
+        if (!q) return;
+        results.hidden = false;
+        results.innerHTML = '<li class="map-picker__msg">Qidirilmoqda…</li>';
+        fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=uz,ru&q=' + encodeURIComponent(q))
+            .then(function (r) { return r.json(); })
+            .then(function (items) {
+                results.innerHTML = '';
+                if (!items.length) {
+                    results.innerHTML = '<li class="map-picker__msg">Hech narsa topilmadi. Boshqacha yozib ko‘ring yoki xaritadan belgilang.</li>';
+                    return;
+                }
+                items.forEach(function (it) {
+                    var li = document.createElement('li');
+                    var b = document.createElement('button');
+                    b.type = 'button';
+                    b.textContent = it.display_name;
+                    b.addEventListener('click', function () {
+                        setPoint(parseFloat(it.lat), parseFloat(it.lon), { pan: true });
+                        if (addrEl && !addressTouched) addrEl.value = it.display_name.split(', ').slice(0, 4).join(', ');
+                        results.hidden = true;
+                    });
+                    li.appendChild(b);
+                    results.appendChild(li);
+                });
+            })
+            .catch(function () {
+                results.innerHTML = '<li class="map-picker__msg">Qidiruvda xatolik. Xaritadan qo‘lda belgilang.</li>';
+            });
+    }
+    document.getElementById('map-search-btn').addEventListener('click', search);
+    searchEl.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); search(); }
+    });
+
+    document.getElementById('map-locate-btn').addEventListener('click', function () {
+        if (!navigator.geolocation) { hint.textContent = 'Brauzeringiz joylashuvni aniqlay olmaydi.'; return; }
+        hint.textContent = 'Joylashuv aniqlanmoqda…';
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            setPoint(pos.coords.latitude, pos.coords.longitude, { pan: true, reverse: true });
+        }, function () {
+            hint.textContent = 'Joylashuvga ruxsat berilmadi. Xaritadan qo‘lda belgilang.';
+        }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+})();
+</script>

@@ -1,0 +1,63 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mijozlar — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-head">
+                <div>
+                    <h2>Mijozlar</h2>
+                    <p>Mijozlar ro‘yxatini boshqaring.</p>
+                </div>
+                <div class="card-actions">
+                    <a href="{% url 'add_customer' %}" class="button">+ Mijoz qo‘shish</a>
+                    <a href="{% url 'barber_dashboard' %}" class="button button--ghost">← Kabinet</a>
+                </div>
+            </div>
+
+            <form class="finder" method="get" action="{% url 'customers' %}" role="search">
+                <label class="finder-field" for="customer-q">
+                    <svg class="finder-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="sr-only">Mijoz qidirish</span>
+                    <input id="customer-q" type="search" name="q" value="{{ q }}" placeholder="Mijoz ismi yoki telefon raqami" autocomplete="off">
+                </label>
+                {% if q %}<a class="finder-clear" href="{% url 'customers' %}">Tozalash</a>{% endif %}
+                <button type="submit" class="finder-btn">Qidirish</button>
+            </form>
+
+            <div class="ledger-head">
+                <h3>Mijozlar ro‘yxati</h3>
+                <span class="ledger-count">{{ total }}</span>
+            </div>
+            <div class="ledger">
+                {% for row in rows %}
+                <a href="{% url 'edit_customer' row.customer.pk %}" class="ledger-row">
+                    <span class="ledger-avatar" aria-hidden="true">{{ row.customer.name|slice:":1"|upper }}</span>
+                    <span class="ledger-who">
+                        <strong>{{ row.customer.name }}</strong>
+                        <small>{% if row.customer.phone %}{{ row.customer.phone }}{% else %}Telefon kiritilmagan{% endif %}</small>
+                    </span>
+                    <span class="ledger-when">
+                        <small>{{ row.orders_count }} ta zakaz</small>
+                        {% if row.debt_sum %}<em class="tag tag--late">Qarz bor</em>{% endif %}
+                    </span>
+                    <span class="ledger-amount">{% if row.debt_sum %}{{ row.debt_sum|floatformat:"0g" }} <small>so‘m</small>{% else %}<small>Qarz yo‘q</small>{% endif %}</span>
+                </a>
+                {% empty %}
+                <div class="ledger-empty">
+                    <b>{% if q %}Hech narsa topilmadi{% else %}Mijozlar yo‘q{% endif %}</b>
+                    <span>{% if q %}Boshqa ism yoki raqam bilan urinib ko‘ring.{% else %}Mijoz qo‘shing yoki mijozlar sayt orqali zakaz bersa, bu yerda avtomatik chiqadi.{% endif %}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</body>
+</html>

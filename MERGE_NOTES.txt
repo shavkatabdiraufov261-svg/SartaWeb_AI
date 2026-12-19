@@ -1,0 +1,24 @@
+SartaWeb — birlashtirilgan loyiha
+
+Bu papka sartaweb(6).zip ichidagi asosiy Django loyihasi va sartaweb_pwa_update(1).zip ichidagi mos PWA fayllari birlashtirilgan holatidir.
+
+Qo'shilgan PWA qismlari:
+- apps/orders/pwa.py
+- apps/orders/templates/orders/_pwa_head.html
+- apps/orders/static/orders/pwa/ ichidagi ikonlar
+- apps/orders/urls.py ichiga manifest.webmanifest, sw.js va offline/ yo'llari
+- mavjud sahifalarning <head> qismiga PWA ulanishi
+
+Muhim:
+- Asosiy loyihadagi mavjud zakaz modeli va view'lari saqlandi.
+- Yangilanish ZIPidagi qarzlar va qo'shimcha telefon/vaqt maydonlariga bog'liq fayllar ko'chirilmadi, chunki ular asosiy loyihada mavjud bo'lmagan view/model maydonlarini talab qiladi va ko'r-ko'rona qo'shilsa saytni buzishi mumkin.
+- Sartarosh va mijoz uchun alohida rol/kabinet funksiyasi bu birlashtirishda hali yaratilmagan. Hozirgi loyiha autentifikatsiyadan o'tgan foydalanuvchiga tegishli zakazlarni ajratadi, lekin mijozlar uchun ommaviy sartarosh qidirish/zakaz berish oqimi mavjud emas.
+
+Ishga tushirishdan oldin:
+1. Virtual muhitni yoqing.
+2. pip install -r requirements.txt
+3. python manage.py check
+4. python manage.py migrate
+5. python manage.py runserver
+
+Xavfsizlik: settings.py ichida maxfiy kalitlar bor. Ommaviy serverga chiqarishdan oldin SECRET_KEY va Google OAuth maxfiy ma'lumotlarini yangilang, ularni environment variables orqali saqlang; DEBUG=False va ALLOWED_HOSTS ni sozlang.

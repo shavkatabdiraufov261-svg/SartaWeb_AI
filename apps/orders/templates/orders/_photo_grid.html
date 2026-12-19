@@ -1,0 +1,16 @@
+{% if photos %}
+<div class="gallery">
+    {% for p in photos %}
+    <div class="gallery-item">
+        <img src="{{ p.image.url }}" alt="{{ p.caption|default:'Rasm' }}" loading="lazy">
+        {% if p.caption %}<span>{{ p.caption }}</span>{% endif %}
+        <form method="post" action="{% url 'delete_photo' p.pk %}" onsubmit="return confirm('Rasmni o‘chirasizmi?');">
+            {% csrf_token %}
+            <button type="submit" class="gallery-del" aria-label="O‘chirish">✕</button>
+        </form>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="ledger-empty"><b>{{ empty_text }}</b></div>
+{% endif %}

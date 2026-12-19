@@ -1,0 +1,160 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-shell">
+
+        <header class="hero">
+            <div class="brand-bar{% if user.is_authenticated %} brand-bar--auth{% endif %}">
+                <a href="{% url 'home' %}" class="brand-logo">
+                    <img src="{% static 'orders/brend.png' %}" alt="SartaWeb Logo">
+                </a>
+                <nav class="brand-nav">
+                    <a href="#about">Biz haqimizda</a>
+                    {% if not user.is_authenticated %}<a href="#kirish">Kirish</a>{% endif %}
+                    <a href="#services">Xizmatlar</a>
+                    <a href="#contact">Kontakt</a>
+                    <a href="{% url 'install_app' %}">📲 Ilova</a>
+                </nav>
+                <div class="auth-links">
+                    {% if user.is_authenticated %}
+                        <span class="user-email">{{ user.email|default:user.username }}</span>
+                        {% if dashboard_url_name %}<a class="button" href="{% url dashboard_url_name %}">Kabinetga o‘tish</a>{% endif %}
+                        <a class="button button--ghost" href="{% url 'logout' %}">Chiqish</a>
+                    {% else %}
+                        <a class="button" href="#kirish">Kirish</a>
+                        <a class="button button--ghost" href="#kirish">Ro‘yxatdan o‘tish</a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="hero-main hero-main--art">
+                <div>
+                    <span class="eyebrow">✂️ SARTAWEB</span>
+                    <h1>Sartaroshxona va mijoz<br>bitta tizimda</h1>
+                    <p>Mijoz sartaroshxonani tanlab, bo‘sh vaqtga zakaz beradi. Sartarosh esa zakazlar, mijozlar, qarzlar va statistikani o‘z kabinetida boshqaradi.<br>
+                       Oddiy. Tez. Professional.</p>
+                    {% if dashboard_url_name %}
+                    <a href="{% url dashboard_url_name %}" class="button">{% if role == 'barber' %}Sartarosh kabinetiga kirish →{% else %}Mijoz kabinetiga kirish →{% endif %}</a>
+                    {% else %}
+                    <a href="#kirish" class="button">Kirishni tanlash</a>
+                    {% endif %}
+                </div>
+
+                <div class="hero-art" aria-hidden="true">
+                    {% include 'orders/_barber_pole.html' %}
+                </div>
+            </div>
+        </header>
+
+        {% include 'orders/_flash.html' %}
+
+        <!-- KIRISH: ikkita alohida kabinet -->
+        {% if not user.is_authenticated %}
+        <section class="section reveal" id="kirish">
+            <div class="section-head">
+                <h2>Kim sifatida kirasiz?</h2>
+                <p>Har birining shaxsiy kabineti bor. Ma’lumotlar bir-biridan himoyalangan.</p>
+            </div>
+            <div class="services role-cards">
+                <div class="service reveal">
+                    <h3>✂️ Sartarosh</h3>
+                    <p>Yangi zakazlarni ko‘rish, tasdiqlash yoki bekor qilish, mijozlar va qarzlarni boshqarish, statistikani ko‘rish.</p>
+                    <div class="card-actions">
+                        <a href="{% url 'barber_login' %}" class="button">Kirish</a>
+                        <a href="{% url 'barber_register' %}" class="button button--ghost">Ro‘yxatdan o‘tish</a>
+                    </div>
+                </div>
+                <div class="service reveal delay-1">
+                    <h3>👤 Mijoz</h3>
+                    <p>Sartaroshxonani ko‘rish, xizmat turi va bo‘sh vaqtni tanlash, ism va telefonni kiritib zakazni tasdiqlash, o‘z zakazlarini ko‘rish.</p>
+                    <div class="card-actions">
+                        <a href="{% url 'client_login' %}" class="button">Kirish</a>
+                        <a href="{% url 'client_register' %}" class="button button--ghost">Ro‘yxatdan o‘tish</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- BIZ HAQIMIZDA -->
+        <section class="section reveal" id="about">
+            <div class="section-head">
+                <h2>Biz haqimizda</h2>
+                <p>SartaWeb — sartaroshlar va mijozlarni bog‘lovchi zamonaviy zakaz platformasi.</p>
+            </div>
+            <div class="about-box">
+                <div>
+                    <h2>Ishingizni professional darajaga olib chiqing.</h2>
+                    <p>Mijozlarni qo'lda yozib yurish davri tugadi. Endi barcha zakazlar, vaqtlar va bajarilgan ishlar avtomatik tarzda boshqariladi.</p>
+                    <br>
+                    {% if dashboard_url_name %}<a href="{% url dashboard_url_name %}" class="button">Kabinetga kirish</a>{% else %}<a href="#kirish" class="button">Boshlash</a>{% endif %}
+                    <a href="{% url 'install_app' %}" class="button button--ghost">📲 Telefonga yuklab olish</a>
+                </div>
+                <div>
+                    <img src="{% static 'orders/sarta.jpg' %}" alt="Barber">
+                </div>
+            </div>
+        </section>
+
+        <!-- XIZMATLAR -->
+        <section class="section reveal" id="services">
+            <div class="section-head">
+                <h2>Xizmatlar</h2>
+                <p>Bizning asosiy xizmatlarimiz.</p>
+            </div>
+            <div class="services">
+                <a href="{% url 'client_login' %}" class="service reveal">
+                    <h3>💇 Soch olish</h3>
+                    <p>Zamonaviy uslubdagi erkaklar soch turmagi.</p>
+                </a>
+                <a href="{% url 'client_login' %}" class="service reveal delay-1">
+                    <h3>🧔 Soqol</h3>
+                    <p>Professional soqol dizayni va parvarishi.</p>
+                </a>
+                <a href="{% url 'client_login' %}" class="service reveal delay-2">
+                    <h3>👑 VIP Xizmat</h3>
+                    <p>Premium mijozlar uchun maxsus xizmatlar.</p>
+                </a>
+                <a href="{% url 'client_login' %}" class="service reveal delay-3">
+                    <h3>💎 Kompleks Paket</h3>
+                    <p>Soch + Soqol + Styling bitta paketda.</p>
+                </a>
+            </div>
+        </section>
+
+
+        <!-- FOOTER -->
+        {% include 'orders/_footer.html' %}
+    </div>
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        document.querySelectorAll('.copy-item').forEach(function (item) {
+            item.addEventListener('click', function () {
+                var value = item.dataset.copy;
+                if (!value) return;
+                navigator.clipboard.writeText(value).then(function () {
+                    var original = item.textContent;
+                    item.textContent = original + ' — Nusxa olindi!';
+                    setTimeout(function () { item.textContent = original; }, 1500);
+                });
+            });
+        });
+        var observer = new IntersectionObserver(function (entries) {
+            entries.forEach(function (e) { if (e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.reveal').forEach(function (el) { observer.observe(el); });
+    });
+    </script>
+</body>
+</html>

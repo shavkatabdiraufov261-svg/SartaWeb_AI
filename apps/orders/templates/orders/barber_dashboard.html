@@ -1,0 +1,488 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sartarosh kabineti — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=25">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="app-shell">
+
+        <!-- HEADER -->
+        <header class="hero">
+            <div class="brand-bar brand-bar--auth">
+                <a href="{% url 'home' %}" class="brand-logo">
+                    <img src="{% static 'orders/brend.png' %}" alt="Barber Order Logo">
+                </a>
+
+                <nav class="brand-nav">
+                    <a href="#new-orders">Yangi zakazlar</a>
+                    <a href="#orders">Zakazlar</a>
+                    <a href="{% url 'customers' %}">Mijozlar</a>
+                    <a href="#debts">Qarzlar</a>
+                    <a href="{% url 'statistics' %}">Statistika</a>
+                    <a href="{% url 'barber_profile' %}">Profilim</a>
+                    <a href="{% url 'site_comments' %}">Izohlar</a>
+                </nav>
+
+                <div class="auth-links">
+                    <span class="user-email">{{ user.email|default:user.username }}</span>
+                    <a class="button" href="{% url 'add_order' %}">+ Zakaz</a>
+                    <a class="button button--debt" href="{% url 'add_debt' %}">+ Qarz</a>
+                    <a class="button button--ghost" href="{% url 'logout' %}">Chiqish</a>
+                </div>
+            </div>
+
+            <div class="hero-main">
+                <div>
+                    <span class="eyebrow">✂️ SARTAROSH KABINETI</span>
+                    <h1>Sartaroshlar uchun<br>eng zamonaviy zakaz boshqaruvi</h1>
+                    <p>Barcha mijozlar, zakazlar va ish vaqtlarini bitta joydan boshqaring.<br>
+                       Oddiy. Tez. Professional.</p>
+
+                    {% if profile.has_details %}
+                    <a href="{% url 'barber_profile' %}" class="button">✏️ Profilni tahrirlash</a>
+                    {% else %}
+                    <a href="{% url 'barber_profile' %}" class="button">➕ Ma’lumotlarni kiritish</a>
+                    {% endif %}
+                </div>
+
+                <div class="hero-meta">
+                    <h2>📊 Dashboard</h2>
+                    <div class="dashboard-item">
+                        <span>Yangi zakaz</span>
+                        <strong>{{ new_orders|length }}</strong>
+                    </div>
+                    <div class="dashboard-item">
+                        <span>Bugungi zakaz</span>
+                        <strong>{{ due_orders|length }}</strong>
+                    </div>
+                    <div class="dashboard-item">
+                        <span>Kutilmoqda</span>
+                        <strong>{{ pending_orders|length }}</strong>
+                    </div>
+                    <div class="dashboard-item">
+                        <span>Tugatildi</span>
+                        <strong>{{ completed_orders|length }}</strong>
+                    </div>
+                    <div class="dashboard-item">
+                        <span>Jami qarzlar</span>
+                        <strong>{{ total_unpaid_debt|floatformat:0 }} so‘m</strong>
+                    </div>
+                    <div class="dashboard-item">
+                        <span>Soat</span>
+                        <strong>{{ now|date:"H:i" }}</strong>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        {% include 'orders/_flash.html' %}
+        {% if not profile.is_complete %}
+        <div class="flash flash--info flash-cta">
+            <span>Mijozlar sizni ko‘rishi uchun ism-familiyangizni kiriting.</span>
+            <a href="{% url 'barber_profile' %}" class="button">Ismni kiritish</a>
+        </div>
+        {% endif %}
+
+        <!-- STATISTIKA (Slot Machine effekti) -->
+        <section class="section reveal" id="stats-section">
+            <div class="section-head">
+                <h2>Bizning Natijalar</h2>
+                <p>Har kuni o'nlab mijozlar tizimdan foydalanmoqda.</p>
+            </div>
+            <div class="stats">
+                <a href="#due-orders" class="stat reveal">
+                    <h2 class="counter" data-target="{{ due_orders|length | default:0 }}">0</h2>
+                    <p>Vaqti Kelgan Zakaz</p>
+                </a>
+                <a href="#pending-orders" class="stat reveal delay-1">
+                    <h2 class="counter" data-target="{{ pending_orders|length | default:0 }}">0</h2>
+                    <p>Kutilayotgan</p>
+                </a>
+                <a href="#completed-orders" class="stat reveal delay-2">
+                    <h2 class="counter" data-target="{{ completed_orders|length | default:0 }}">0</h2>
+                    <p>Tugatilgan</p>
+                </a>
+            </div>
+        </section>
+
+        <!-- YANGI ZAKAZLAR (mijozlar sayt orqali bergan) -->
+        <section class="section reveal" id="new-orders">
+            <div class="section-head">
+                <h2>Yangi Zakazlar</h2>
+                <p>Mijozlar sayt orqali bergan zakazlar. Tasdiqlang yoki bekor qiling.</p>
+            </div>
+            <div class="orders-grid">
+                {% for order in new_orders %}
+                <div class="order-card" data-live-item data-name="{{ order.customer_name|lower }}" data-phone="{{ order.customer_phone }}">
+                    <div class="order-title">{{ order.customer_name }}</div>
+                    <div class="order-meta">💇 {{ order.service }}{% if order.customer_phone %}<br>📞 {{ order.customer_phone }}{% endif %}</div>
+                    <div class="order-time">📅 {{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                    <span class="status-pill status-pill--pending">Tasdiq kutilmoqda</span>
+                    <div class="card-actions">
+                        <form method="post" action="{% url 'confirm_order' order.pk %}">{% csrf_token %}<button type="submit" class="button">Tasdiqlash</button></form>
+                        <form method="post" action="{% url 'cancel_order' order.pk %}">{% csrf_token %}<button type="submit" class="button button--ghost">Bekor qilish</button></form>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="empty">Yangi zakaz yo'q.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- ZAKAZLAR -->
+        <div id="orders"></div>
+
+        <!-- Vaqti Kelgan Zakazlar -->
+        <section class="section reveal" id="due-orders">
+            <div class="section-head due-section-head">
+                <div class="due-heading-copy">
+                    <h2>Vaqti Kelgan Zakazlar</h2>
+                    <p>Bugun bajarilishi kerak bo'lgan zakazlar.</p>
+                </div>
+                
+            </div>
+            <form class="finder" method="get" action="{% url 'barber_dashboard' %}#due-orders" role="search" id="finder-form">
+                <label class="finder-field" for="customer-search-input">
+                    <svg class="finder-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <span class="sr-only">Mijoz qidirish</span>
+                    <input id="customer-search-input" type="search" name="q" value="{{ customer_query }}"
+                           placeholder="Mijoz ismi yoki telefon raqami" autocomplete="off">
+                </label>
+                <button type="button" class="finder-clear" id="finder-clear"{% if not customer_query %} hidden{% endif %}>Tozalash</button>
+            </form>
+            <p class="finder-note" id="finder-note"{% if not customer_query %} hidden{% endif %}>Topildi:
+                <b id="found-orders">{{ found_orders }}</b> ta zakaz,
+                <b id="found-debts">{{ found_debts }}</b> ta qarz.</p>
+
+            <!-- Qidiruv natijalari: qidiruv maydoni tagida ko'rinadi -->
+            <div class="search-results" id="search-results" hidden>
+                <div id="sr-orders" hidden>
+                    <div class="ledger-head"><h3>Zakazlar</h3><span class="ledger-count" id="sr-orders-count">0</span></div>
+                    <div class="orders-grid" id="sr-orders-body"></div>
+                </div>
+                <div id="sr-debts" hidden>
+                    <div class="ledger-head ledger-head--paid"><h3>Qarzlar</h3><span class="ledger-count" id="sr-debts-count">0</span></div>
+                    <div class="ledger" id="sr-debts-body"></div>
+                </div>
+                <div class="ledger-empty" id="sr-empty" hidden>
+                    <b>Hech narsa topilmadi</b><span>Boshqa ism yoki raqam bilan urinib ko‘ring.</span>
+                </div>
+            </div>
+            <div class="orders-grid" data-live-list>
+                {% for order in due_orders %}
+                <a href="{% url 'order_detail' order.pk %}" class="order-card-link" data-live-item data-name="{{ order.customer_name|lower }}" data-phone="{{ order.customer_phone }}">
+                    <div class="order-card reveal">
+                        <div class="order-title">{{ order.customer_name }}</div>
+                        <div class="order-meta">💇 {{ order.service }} <br> 👤 {{ order.barber_name }}</div>
+                        <div class="order-time">🕒 {{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                        <span class="status-pill status-pill--due">Vaqti keldi</span>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="empty">Bugungi zakaz yo'q.</p>
+                {% endfor %}
+                <p class="empty js-nomatch" hidden>Qidiruv bo‘yicha zakaz topilmadi.</p>
+            </div>
+        </section>
+
+        <!-- Kelayotgan Zakazlar -->
+        <section class="section reveal" id="pending-orders">
+            <div class="section-head">
+                <h2>Kelayotgan Zakazlar</h2>
+                <p>Yaqin kunlardagi zakazlar.</p>
+            </div>
+            <div class="orders-grid" data-live-list>
+                {% for order in pending_orders %}
+                <a href="{% url 'order_detail' order.pk %}" class="order-card-link" data-live-item data-name="{{ order.customer_name|lower }}" data-phone="{{ order.customer_phone }}">
+                    <div class="order-card reveal">
+                        <div class="order-title">{{ order.customer_name }}</div>
+                        <div class="order-meta">💇 {{ order.service }} <br> 👤 {{ order.barber_name }}</div>
+                        <div class="order-time">📅 {{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                        <span class="status-pill status-pill--pending">Kutilmoqda</span>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="empty">Kelayotgan zakaz yo'q.</p>
+                {% endfor %}
+                <p class="empty js-nomatch" hidden>Qidiruv bo‘yicha zakaz topilmadi.</p>
+            </div>
+        </section>
+
+        <!-- Tugatilgan Zakazlar -->
+        <section class="section reveal" id="completed-orders">
+            <div class="section-head">
+                <h2>Tugatilgan Zakazlar</h2>
+                <p>Bajarilgan xizmatlar.</p>
+            </div>
+            <div class="orders-grid" data-live-list>
+                {% for order in completed_orders %}
+                <a href="{% url 'order_detail' order.pk %}" class="order-card-link" data-live-item data-name="{{ order.customer_name|lower }}" data-phone="{{ order.customer_phone }}">
+                    <div class="order-card reveal">
+                        <div class="order-title">{{ order.customer_name }}</div>
+                        <div class="order-meta">💇 {{ order.service }} <br> 👤 {{ order.barber_name }}</div>
+                        <div class="order-time">{{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                        <span class="status-pill status-pill--complete">Tugatildi</span>
+                    </div>
+                </a>
+                {% empty %}
+                <p class="empty">Tugatilgan zakaz mavjud emas.</p>
+                {% endfor %}
+                <p class="empty js-nomatch" hidden>Qidiruv bo‘yicha zakaz topilmadi.</p>
+            </div>
+        </section>
+
+        <!-- QARZLAR -->
+        {% now "Y-m-d" as today_str %}
+        <section class="section reveal" id="debts">
+            <div class="section-head">
+                <div>
+                    <h2>Qarzlar</h2>
+                    <p>Mijozlardan olinishi kerak bo‘lgan va qaytarilgan qarzlarni boshqaring.</p>
+                </div>
+                <a href="{% url 'add_debt' %}" class="button button--debt">+ Qarz qo‘shish</a>
+            </div>
+
+            <div class="debt-total">
+                <div class="debt-total-main">
+                    <span class="debt-total-label">Jami qarzlar</span>
+                    <strong class="debt-total-sum">{{ total_unpaid_debt|floatformat:"0g" }} <small>so‘m</small></strong>
+                </div>
+                <div class="debt-total-side">
+                    <div><b>{{ unpaid_debts|length }}</b><span>kutilmoqda</span></div>
+                    <div><b>{{ paid_debts|length }}</b><span>to‘langan</span></div>
+                </div>
+            </div>
+
+            <div class="ledger-head">
+                <h3>Qaytarilmagan qarzlar</h3>
+                <span class="ledger-count" data-live-count>{{ unpaid_debts|length }}</span>
+            </div>
+            <div class="ledger" data-live-list>
+                {% for debt in unpaid_debts %}
+                <a href="{% url 'debt_detail' debt.pk %}" data-live-item data-name="{{ debt.customer_name|lower }}" data-phone="{{ debt.phone }}" class="ledger-row{% if debt.due_date and debt.due_date|date:'Y-m-d' < today_str %} is-overdue{% endif %}">
+                    <span class="ledger-avatar" aria-hidden="true">{{ debt.customer_name|slice:":1"|upper }}</span>
+                    <span class="ledger-who">
+                        <strong>{{ debt.customer_name }}</strong>
+                        <small>
+                            {% if debt.phone %}{{ debt.phone }}{% else %}Telefon kiritilmagan{% endif %}
+                        </small>
+                    </span>
+                    <span class="ledger-when">
+                        {% if debt.due_date %}
+                            {% if debt.due_date|date:'Y-m-d' < today_str %}
+                                <em class="tag tag--late">Muddati o‘tgan</em>
+                            {% endif %}
+                            <small>{{ debt.due_date|date:"d.m.Y" }} gacha</small>
+                        {% else %}
+                            <small>Muddat belgilanmagan</small>
+                        {% endif %}
+                    </span>
+                    <span class="ledger-amount">{{ debt.amount|floatformat:"0g" }} <small>so‘m</small></span>
+                </a>
+                {% empty %}
+                <div class="ledger-empty">
+                    <b>{% if customer_query %}Hech narsa topilmadi{% else %}Qarzlar yo‘q{% endif %}</b>
+                    <span>{% if customer_query %}Boshqa ism yoki raqam bilan urinib ko‘ring.{% else %}Hozircha qaytarilmagan qarz yo‘q.{% endif %}</span>
+                </div>
+                {% endfor %}
+                {% if unpaid_debts %}
+                <div class="ledger-empty js-nomatch" hidden><b>Hech narsa topilmadi</b><span>Boshqa ism yoki raqam bilan urinib ko‘ring.</span></div>
+                {% endif %}
+            </div>
+
+            <div class="ledger-head ledger-head--paid">
+                <h3>To‘langan qarzlar</h3>
+                <span class="ledger-count" data-live-count>{{ paid_debts|length }}</span>
+            </div>
+            <div class="ledger ledger--paid" data-live-list>
+                {% for debt in paid_debts %}
+                <a href="{% url 'debt_detail' debt.pk %}" data-live-item data-name="{{ debt.customer_name|lower }}" data-phone="{{ debt.phone }}" class="ledger-row">
+                    <span class="ledger-avatar" aria-hidden="true">{{ debt.customer_name|slice:":1"|upper }}</span>
+                    <span class="ledger-who">
+                        <strong>{{ debt.customer_name }}</strong>
+                        <small>{% if debt.phone %}{{ debt.phone }}{% else %}Telefon kiritilmagan{% endif %}</small>
+                    </span>
+                    <span class="ledger-when"><em class="tag tag--paid">To‘langan</em></span>
+                    <span class="ledger-amount">{{ debt.amount|floatformat:"0g" }} <small>so‘m</small></span>
+                </a>
+                {% empty %}
+                <div class="ledger-empty">
+                    <b>{% if customer_query %}Hech narsa topilmadi{% else %}Hali bo‘sh{% endif %}</b>
+                    <span>{% if customer_query %}Qidiruv bo‘yicha to‘langan qarz yo‘q.{% else %}To‘langan qarzlar shu yerda ko‘rinadi.{% endif %}</span>
+                </div>
+                {% endfor %}
+                {% if paid_debts %}
+                <div class="ledger-empty js-nomatch" hidden><b>Hech narsa topilmadi</b><span>Boshqa ism yoki raqam bilan urinib ko‘ring.</span></div>
+                {% endif %}
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="footer reveal" id="contact">
+            <div class="footer-info">
+                <img src="{% static 'orders/brend.png' %}" class="brand-logo-image" alt="Logo">
+                <h2 style="margin-top:15px;">SartaWeb</h2>
+                <p>Professional Barber Management System.<br>Barcha zakazlaringizni bitta joyda boshqaring.</p>
+            </div>
+            <div class="footer-contact">
+                <h3>Aloqa</h3>
+                <p class="copy-item" data-copy="+998 95 345 08 10">📞 +998 95 345 08 10</p>
+                <p class="copy-item" data-copy="alibekmadaliyev96@gmail.com">📨 alibekmadaliyev96@gmail.com</p>
+                <p>📍 Navoiy, O'zbekiston</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+
+        // Copy to clipboard
+        document.querySelectorAll('.copy-item').forEach(item => {
+            item.addEventListener('click', () => {
+                const value = item.dataset.copy;
+                if (!value) return;
+                navigator.clipboard.writeText(value).then(() => {
+                    const original = item.textContent;
+                    item.textContent = original + ' — Nusxa olindi!';
+                    setTimeout(() => item.textContent = original, 1500);
+                });
+            });
+        });
+
+
+        // Jonli qidiruv: topilgan mijozlarning zakaz va qarzlari qidiruv maydoni tagida chiqadi
+        (function () {
+            var input = document.getElementById('customer-search-input');
+            if (!input) return;
+            var form = document.getElementById('finder-form');
+            var clearBtn = document.getElementById('finder-clear');
+            var note = document.getElementById('finder-note');
+            var foundOrders = document.getElementById('found-orders');
+            var foundDebts = document.getElementById('found-debts');
+            var panel = document.getElementById('search-results');
+            var grpOrders = document.getElementById('sr-orders');
+            var grpDebts = document.getElementById('sr-debts');
+            var bodyOrders = document.getElementById('sr-orders-body');
+            var bodyDebts = document.getElementById('sr-debts-body');
+            var cntOrders = document.getElementById('sr-orders-count');
+            var cntDebts = document.getElementById('sr-debts-count');
+            var emptyBox = document.getElementById('sr-empty');
+            // Natijalar paneliga nusxa olinmasligi uchun elementlar bir marta, oldindan yig'iladi
+            var items = Array.prototype.slice.call(document.querySelectorAll('[data-live-item]'));
+
+            function digits(v) { return (v || '').replace(/\D/g, ''); }
+
+            function matches(el, q, qDigits) {
+                var name = (el.dataset.name || '').toLowerCase();
+                if (name.split(/\s+/).some(function (w) { return w.indexOf(q) === 0; })) return true;
+                return qDigits.length > 0 && digits(el.dataset.phone).indexOf(qDigits) !== -1;
+            }
+
+            function cloneForResults(el) {
+                var c = el.cloneNode(true);
+                c.removeAttribute('data-live-item');
+                c.classList.remove('reveal');
+                c.querySelectorAll('.reveal').forEach(function (n) { n.classList.remove('reveal'); });
+                return c;
+            }
+
+            function apply() {
+                var q = input.value.trim().toLowerCase();
+                bodyOrders.innerHTML = '';
+                bodyDebts.innerHTML = '';
+                if (!q) {
+                    panel.hidden = true;
+                    if (note) note.hidden = true;
+                    if (clearBtn) clearBtn.hidden = true;
+                    return;
+                }
+                var qDigits = digits(q);
+                var nOrders = 0, nDebts = 0;
+                items.forEach(function (el) {
+                    if (!matches(el, q, qDigits)) return;
+                    if (el.classList.contains('ledger-row')) {
+                        bodyDebts.appendChild(cloneForResults(el));
+                        nDebts++;
+                    } else {
+                        bodyOrders.appendChild(cloneForResults(el));
+                        nOrders++;
+                    }
+                });
+                grpOrders.hidden = nOrders === 0;
+                grpDebts.hidden = nDebts === 0;
+                emptyBox.hidden = (nOrders + nDebts) !== 0;
+                cntOrders.textContent = nOrders;
+                cntDebts.textContent = nDebts;
+                panel.hidden = false;
+                if (note) {
+                    note.hidden = false;
+                    foundOrders.textContent = nOrders;
+                    foundDebts.textContent = nDebts;
+                }
+                if (clearBtn) clearBtn.hidden = false;
+            }
+
+            input.addEventListener('input', apply);
+            form.addEventListener('submit', function (e) { e.preventDefault(); apply(); });
+            if (clearBtn) clearBtn.addEventListener('click', function () { input.value = ''; apply(); input.focus(); });
+            apply();
+        })();
+
+        // Raqamlar faqat BIRINCHI scroll da ishlasin
+        let statsAnimated = false;
+
+        function animateCounter(counter) {
+            const target = parseInt(counter.getAttribute('data-target')) || 0;
+            let current = 0;
+            const startTime = Date.now();
+            const duration = 1600;
+
+            const interval = setInterval(() => {
+                const elapsed = Date.now() - startTime;
+                if (elapsed > duration) {
+                    counter.textContent = target;
+                    clearInterval(interval);
+                    return;
+                }
+                current = Math.floor(Math.random() * (target + 40));
+                if (current > target) current = target;
+                counter.textContent = current;
+            }, 55);
+        }
+
+        // Intersection Observer
+        const reveals = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+
+                    // Faqat stats bo'limi va birinchi marta
+                    if (entry.target.id === "stats-section" && !statsAnimated) {
+                        statsAnimated = true;
+                        const counters = entry.target.querySelectorAll('.counter');
+                        counters.forEach((counter, index) => {
+                            setTimeout(() => {
+                                animateCounter(counter);
+                            }, index * 200);
+                        });
+                    }
+                }
+            });
+        }, { threshold: 0.3 });
+
+        reveals.forEach(reveal => observer.observe(reveal));
+    });
+</script>
+</body>
+</html>

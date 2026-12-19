@@ -1,0 +1,63 @@
+{% load static review_extras %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Izohlar — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=24">
+    {% include 'reviews/_styles.html' %}
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px; max-width: 760px; margin: 0 auto;">
+            <div class="section-head">
+                <a href="{% url 'role_redirect' %}" class="button button--ghost">← Kabinetga qaytish</a>
+            </div>
+            {% include 'orders/_flash.html' %}
+
+            <h2 style="margin-bottom:6px">💬 Sayt haqida izohlar</h2>
+            <p style="color:#aaa;margin-bottom:12px">Sayt qanday ishlayapti? Fikr va takliflaringizni yozing.</p>
+
+            <form method="post" class="rev-form">
+                {% csrf_token %}
+                <textarea name="text" maxlength="500" required placeholder="Izohingizni yozing..."></textarea>
+                <div class="rev-actions"><button type="submit" class="button">Yuborish</button></div>
+            </form>
+
+            {% if my_reviews %}
+            <div class="ledger-head ledger-head--paid"><h3>⭐ Menga berilgan baholar</h3></div>
+            {% for r in my_reviews %}
+            <div class="rev-card">
+                <header>
+                    <span><span class="who">{{ r.author_name }}</span> <span class="stars">{{ r.rating|stars }}</span></span>
+                    <span class="when">{{ r.updated_at|date:"d.m.Y" }}</span>
+                </header>
+                {% if r.text %}<p>{{ r.text }}</p>{% endif %}
+            </div>
+            {% endfor %}
+            {% endif %}
+
+            <div class="ledger-head"><h3>Barcha izohlar</h3></div>
+            {% for c in comments %}
+            <div class="rev-card">
+                <header>
+                    <span><span class="who">{{ c.author_name }}</span>{% if c.author_role %}<span class="role">{{ c.author_role }}</span>{% endif %}</span>
+                    <span class="when">{{ c.created_at|date:"d.m.Y H:i" }}</span>
+                </header>
+                <p>{{ c.text }}</p>
+                {% if c.user_id == user.id or user.is_staff %}
+                <form method="post" action="{% url 'delete_site_comment' c.pk %}" onsubmit="return confirm('Izohni o‘chirasizmi?')" style="margin-top:8px">
+                    {% csrf_token %}
+                    <button type="submit" class="button button--ghost" style="padding:6px 14px;font-size:13px">🗑 O‘chirish</button>
+                </form>
+                {% endif %}
+            </div>
+            {% empty %}
+            <p class="empty">Hali izoh yo‘q. Birinchi bo‘lib yozing!</p>
+            {% endfor %}
+        </section>
+    </div>
+</body>
+</html>

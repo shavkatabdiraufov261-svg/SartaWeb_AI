@@ -1,0 +1,82 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zakaz berish — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-head">
+                <div>
+                    <h2>{{ shop.display_name }}</h2>
+                    <p>{% if shop.shop_name %}{{ shop.shop_name }}{% endif %}{% if shop.address %} · 📍 {{ shop.address }}{% endif %}{% if shop.phone %} · 📞 {{ shop.phone }}{% endif %}</p>
+                </div>
+                <a href="{% url 'client_dashboard' %}" class="button button--ghost">← Orqaga</a>
+            </div>
+
+            {% include 'orders/_flash.html' %}
+
+            <!-- 1) Xizmat turi va sana -->
+            <form method="get" class="pick-form" id="pick-form">
+                <h3 class="pick-title">1. Xizmat turini tanlang</h3>
+                <div class="services pick-services">
+                    {% for name, minutes, emoji, desc in services %}
+                    <label class="service pick-service">
+                        <input type="radio" name="service" value="{{ name }}" {% if service == name %}checked{% endif %} onchange="this.form.submit()" required>
+                        <h3>{{ emoji }} {{ name }}</h3>
+                        <p>{{ desc }}<br><small>⏱ {{ minutes }} daqiqa</small></p>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <h3 class="pick-title">2. Sanani tanlang</h3>
+                <div class="form-row pick-date">
+                    <input type="date" name="date" value="{{ date|default:today }}" min="{{ today }}" max="{{ max_day }}" onchange="this.form.submit()" required>
+                </div>
+                <noscript><button type="submit" class="button">Bo‘sh vaqtlarni ko‘rsatish</button></noscript>
+            </form>
+
+            <!-- 2) Bo'sh vaqt, ism va telefon -->
+            {% if slots_loaded %}
+            <form method="post" class="pick-form">
+                {% csrf_token %}
+                <input type="hidden" name="service" value="{{ service }}">
+                <input type="hidden" name="date" value="{{ date|default:today }}">
+
+                <h3 class="pick-title">3. Bo‘sh vaqtni tanlang</h3>
+                {% if slots %}
+                <div class="slot-grid">
+                    {% for s in slots %}
+                    <label class="slot">
+                        <input type="radio" name="time" value="{{ s|date:'H:i' }}" {% if time == s|date:'H:i' %}checked{% endif %} required>
+                        <span>{{ s|date:"H:i" }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+
+                <h3 class="pick-title">4. Ism va telefon</h3>
+                <div class="auth-form pick-contact">
+                    <div class="form-row">
+                        <label for="id_name">Ismingiz</label>
+                        <input id="id_name" type="text" name="name" value="{{ name }}" placeholder="Ismingiz" required>
+                    </div>
+                    <div class="form-row">
+                        <label for="id_phone">Telefon raqamingiz</label>
+                        <input id="id_phone" type="tel" name="phone" value="{{ phone }}" placeholder="+998 ..." required>
+                    </div>
+                    <button type="submit" class="button">Davom etish</button>
+                </div>
+                {% else %}
+                <p class="empty">Bu kunga bo‘sh vaqt yo‘q. Boshqa sanani tanlang.</p>
+                {% endif %}
+            </form>
+            {% endif %}
+        </section>
+    </div>
+</body>
+</html>

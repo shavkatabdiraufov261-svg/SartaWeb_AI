@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Telegram tekshiruvi</title>
+<style>
+body{margin:0;background:#0d0d0d;color:#fff;font-family:system-ui,sans-serif;padding:28px 18px}
+.w{max-width:620px;margin:0 auto}h1{font-size:24px}
+.r{background:#151515;border:1px solid #2d2d2d;border-radius:14px;padding:14px 16px;margin:10px 0}
+.ok{border-color:#2f9e5c}.bad{border-color:#ff6464}.id{font-weight:700}
+a{color:#FFD600}
+</style></head><body><div class="w">
+<h1>📨 Telegram tekshiruvi</h1>
+<p style="color:#aaa">Bot har bir hisobga sinov xabarini yubordi:</p>
+{% for chat_id, ok, reason in results %}
+  <div class="r {% if ok %}ok{% else %}bad{% endif %}">
+    <span class="id">{{ chat_id }}</span> —
+    {% if ok %}✅ xabar yetib bordi{% else %}❌ yetib bormadi<br><small>{{ reason }}</small>{% endif %}
+  </div>
+{% endfor %}
+<p style="color:#aaa;margin-top:18px">❌ chiqsa: o‘sha odam Telegram’da botni topib, <b>Start</b> (/start) tugmasini bosishi kerak. Keyin sahifani yangilang.</p>
+<p><a href="{% url 'admin:subscriptions_payment_changelist' %}">← To‘lov cheklari</a></p>
+</div></body></html>

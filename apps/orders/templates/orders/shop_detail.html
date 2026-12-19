@@ -1,0 +1,105 @@
+{% load static review_extras %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sartarosh — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=24">
+    {% include 'reviews/_styles.html' %}
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 40px;">
+            <div class="section-head">
+                <a href="{% url 'client_dashboard' %}#shops" class="button button--ghost">← Sartaroshxonalar</a>
+                <a href="{% url 'book_shop' shop.pk %}" class="button">Zakaz berish</a>
+            </div>
+
+            {% include 'orders/_flash.html' %}
+
+            <div class="profile-hero">
+                {% if shop.photo %}<img class="avatar avatar--xl" src="{{ shop.photo.url }}" alt="{{ shop.display_name }}">
+                {% else %}<span class="avatar avatar--xl avatar--letter">{{ shop.display_name|slice:":1"|upper }}</span>{% endif %}
+                <div>
+                    <h2 class="profile-name">{{ shop.display_name }}</h2>
+                    {% if shop.shop_name %}<p class="shop-sub">{{ shop.shop_name }}</p>{% endif %}
+                    {% if review_count %}<div class="rating-line"><a href="#reviews"><span class="stars">{{ review_avg|stars }}</span> {{ review_avg }} <small>({{ review_count }} baho)</small></a></div>{% endif %}
+                    <div class="profile-facts">
+                        {% if shop.experience_years is not None %}<span class="tag tag--paid">✂️ {{ shop.experience_years }} yil tajriba</span>{% endif %}
+                        {% if shop.address %}<span class="tag tag--paid">📍 {{ shop.address }}</span>{% endif %}
+                        {% if shop.phone %}<span class="tag tag--paid">📞 {{ shop.phone }}</span>{% endif %}
+                    </div>
+                </div>
+            </div>
+
+            {% if shop.bio %}
+            <div class="ledger-head"><h3>Men haqimda</h3></div>
+            <div class="order-card profile-text">{{ shop.bio|linebreaksbr }}</div>
+            {% endif %}
+
+            {% if diploma_list or diploma_photos %}
+            <div class="ledger-head ledger-head--paid"><h3>Diplom va sertifikatlar</h3></div>
+            {% if diploma_list %}
+            <ul class="diploma-list">
+                {% for d in diploma_list %}<li>🎓 {{ d }}</li>{% endfor %}
+            </ul>
+            {% endif %}
+            {% if diploma_photos %}
+            <div class="gallery">
+                {% for p in diploma_photos %}
+                <a href="{{ p.image.url }}" target="_blank" rel="noopener" class="gallery-item">
+                    <img src="{{ p.image.url }}" alt="{{ p.caption|default:'Diplom' }}" loading="lazy">
+                    {% if p.caption %}<span>{{ p.caption }}</span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% endif %}
+
+            {% if work_photos %}
+            <div class="ledger-head ledger-head--paid"><h3>Qilgan ishlarim</h3></div>
+            <div class="gallery">
+                {% for p in work_photos %}
+                <a href="{{ p.image.url }}" target="_blank" rel="noopener" class="gallery-item">
+                    <img src="{{ p.image.url }}" alt="{{ p.caption|default:'Qilgan ish' }}" loading="lazy">
+                    {% if p.caption %}<span>{{ p.caption }}</span>{% endif %}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if work_videos %}
+            <div class="ledger-head ledger-head--paid"><h3>Ish videolari</h3></div>
+            <div class="gallery gallery--video">
+                {% for v in work_videos %}
+                <div class="gallery-item">
+                    <video src="{{ v.video.url }}" controls preload="metadata" playsinline></video>
+                    {% if v.caption %}<span>{{ v.caption }}</span>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if shop.has_location %}
+            <div class="ledger-head ledger-head--paid"><h3>Manzil</h3></div>
+            {% if shop.address %}<p class="shop-address">📍 {{ shop.address }}</p>{% endif %}
+            {% include 'orders/_map_view.html' with lat=shop.latitude lng=shop.longitude title=shop.display_shop %}
+            <p class="map-links">
+                <a class="button button--ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination={{ shop.latitude|stringformat:'f' }},{{ shop.longitude|stringformat:'f' }}">🧭 Yo‘nalish (Google Maps)</a>
+                <a class="button button--ghost" target="_blank" rel="noopener" href="https://yandex.com/maps/?rtext=~{{ shop.latitude|stringformat:'f' }},{{ shop.longitude|stringformat:'f' }}&rtt=auto">🧭 Yandex Xarita</a>
+            </p>
+            {% endif %}
+
+            {% if not shop.bio and not diploma_list and not work_photos and not diploma_photos and not work_videos and not shop.has_location %}
+            <p class="empty">Sartarosh hali o‘zi haqida ma’lumot qo‘shmagan.</p>
+            {% endif %}
+
+            {% include 'reviews/_barber_reviews.html' %}
+
+            <p style="margin-top:40px;"><a href="{% url 'book_shop' shop.pk %}" class="button">Zakaz berish</a></p>
+        </section>
+    </div>
+</body>
+</html>

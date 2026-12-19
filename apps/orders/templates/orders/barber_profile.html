@@ -1,0 +1,93 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profilim — SartaWeb</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=24">
+</head>
+<body>
+    <div class="auth-page">
+        <div class="auth-panel">
+            <h1>Profilim</h1>
+            <p class="form-intro" style="text-align:center;">Mijozlar sizni shu ism bilan ko‘radi.</p>
+            <form method="post" class="auth-form" enctype="multipart/form-data">
+                {% csrf_token %}
+                {{ form.non_field_errors }}
+                {% for field in form %}
+                {% if not field.is_hidden %}
+                <div class="form-row">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {{ field.errors }}
+                </div>
+                {% endif %}
+                {% if field.name == 'address' %}{% include 'orders/_map_picker.html' %}{% endif %}
+                {% endfor %}
+                <div class="form-row">
+                    <label for="diploma_images">Diplom va sertifikat rasmlari</label>
+                    <input id="diploma_images" name="diploma_images" type="file" class="form-control" accept="image/*" multiple>
+                </div>
+                <div class="form-row">
+                    <label for="work_images">Bajargan ishlaringiz rasmlari</label>
+                    <input id="work_images" name="work_images" type="file" class="form-control" accept="image/*" multiple>
+                </div>
+                <div class="form-row">
+                    <label for="work_videos">Bajargan ishlaringiz videolari <small>(mp4, webm — har biri 50 MB gacha)</small></label>
+                    <input id="work_videos" name="work_videos" type="file" class="form-control" accept="video/*" multiple>
+                </div>
+                <button type="submit" class="button">Saqlash</button>
+            </form>
+            {% if diploma_photos or work_photos or work_videos %}
+            <div class="profile-gallery-editor">
+                {% if diploma_photos %}
+                <h3>Diplom va sertifikatlar</h3>
+                <div class="gallery">
+                    {% for photo in diploma_photos %}
+                    <div class="gallery-item gallery-item--editable">
+                        <img src="{{ photo.image.url }}" alt="Diplom">
+                        <form method="post" action="{% url 'delete_portfolio_photo' photo.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--ghost">O‘chirish</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if work_photos %}
+                <h3>Bajargan ishlar</h3>
+                <div class="gallery">
+                    {% for photo in work_photos %}
+                    <div class="gallery-item gallery-item--editable">
+                        <img src="{{ photo.image.url }}" alt="Qilgan ish">
+                        <form method="post" action="{% url 'delete_portfolio_photo' photo.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--ghost">O‘chirish</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if work_videos %}
+                <h3>Videolar</h3>
+                <div class="gallery">
+                    {% for v in work_videos %}
+                    <div class="gallery-item gallery-item--editable">
+                        <video src="{{ v.video.url }}" controls preload="metadata" playsinline></video>
+                        <form method="post" action="{% url 'delete_portfolio_video' v.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--ghost">O‘chirish</button>
+                        </form>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endif %}
+            <p class="auth-note"><a href="{% url 'barber_dashboard' %}">Kabinetga qaytish</a></p>
+        </div>
+    </div>
+</body>
+</html>

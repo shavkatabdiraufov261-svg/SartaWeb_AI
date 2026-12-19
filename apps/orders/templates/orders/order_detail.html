@@ -1,0 +1,54 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    {% include 'orders/_pwa_head.html' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zakaz tafsiloti</title>
+    <link rel="stylesheet" href="{% static 'orders/styles.css' %}?v=22">
+</head>
+<body>
+    <div class="app-shell">
+        <section class="section" style="padding-top: 80px;">
+            <div class="section-head">
+                <h2>Zakaz tafsiloti</h2>
+                <p>Ushbu zakazni ko‘ring, tahrirlang yoki o‘chiring.</p>
+            </div>
+
+            <div class="orders-grid">
+                <div class="order-card">
+                    <div class="order-title">{{ order.customer_name }}</div>
+                    <div class="order-meta">
+                        💇 {{ order.service }}<br>
+                        👤 {{ order.barber_name }}{% if order.customer_phone %}<br>📞 {{ order.customer_phone }}{% endif %}
+                    </div>
+                    <div class="order-time">🕒 {{ order.scheduled_at|date:"d.m.Y H:i" }}{% if order.end_at %} – {{ order.end_at|date:"H:i" }}{% endif %}</div>
+                    <span class="status-pill {% if order.status == 'cancelled' %}status-pill--due{% elif order.status == 'new' %}status-pill--pending{% elif order.is_completed %}status-pill--complete{% elif order.scheduled_at <= now %}status-pill--due{% else %}status-pill--pending{% endif %}">
+                        {% if order.status == 'cancelled' %}Bekor qilingan{% elif order.status == 'new' %}Tasdiq kutilmoqda{% elif order.is_completed %}Tugatilgan{% elif order.scheduled_at <= now %}Vaqti keldi{% else %}Kutilmoqda{% endif %}
+                    </span>
+                    {% if order.status == 'new' or order.status == 'confirmed' %}
+                    <div class="card-actions">
+                        {% if order.status == 'new' %}
+                        <form method="post" action="{% url 'confirm_order' order.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'order_detail' order.pk %}"><button type="submit" class="button">Tasdiqlash</button></form>
+                        {% endif %}
+                        {% if not order.is_completed %}
+                        <form method="post" action="{% url 'cancel_order' order.pk %}">{% csrf_token %}<input type="hidden" name="next" value="{% url 'order_detail' order.pk %}"><button type="submit" class="button button--ghost">Bekor qilish</button></form>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    <div class="detail-actions">
+                        <a href="{% url 'edit_order' order.pk %}" class="button">O'zgartirish</a>
+                        <form method="post" action="{% url 'delete_order' order.pk %}" style="display:inline-block; margin-left:15px;">
+                            {% csrf_token %}
+                            <button type="submit" class="button button--ghost">O'chirish</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <p style="margin-top:30px;"><a href="{% url 'barber_dashboard' %}" class="button button--ghost">Kabinetga qaytish</a></p>
+        </section>
+    </div>
+</body>
+</html>

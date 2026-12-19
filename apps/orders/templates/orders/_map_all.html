@@ -1,0 +1,30 @@
+{# Mijoz uchun: barcha sartaroshxonalar xaritada. Kerak: map_shops (ro'yxat) #}
+{{ map_shops|json_script:"map-shops-data" }}
+<div id="all-map" class="map-canvas map-canvas--view"></div>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function () {
+    if (typeof L === 'undefined') { document.getElementById('all-map').outerHTML = '<p class="empty">Xarita yuklanmadi.</p>'; return; }
+    var shops = JSON.parse(document.getElementById('map-shops-data').textContent);
+    var map = L.map('all-map', { scrollWheelZoom: false }).setView([41.3111, 69.2797], 11);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+    }).addTo(map);
+    var pts = [];
+    shops.forEach(function (s) {
+        var box = document.createElement('div');
+        var b = document.createElement('b'); b.textContent = s.name; box.appendChild(b);
+        box.appendChild(document.createElement('br'));
+        box.appendChild(document.createTextNode(s.person));
+        if (s.address) { box.appendChild(document.createElement('br')); box.appendChild(document.createTextNode(s.address)); }
+        box.appendChild(document.createElement('br'));
+        var a = document.createElement('a'); a.href = s.url; a.textContent = 'Profilni ochish →'; box.appendChild(a);
+        L.marker([s.lat, s.lng]).addTo(map).bindPopup(box);
+        pts.push([s.lat, s.lng]);
+    });
+    if (pts.length === 1) map.setView(pts[0], 15);
+    else if (pts.length > 1) map.fitBounds(pts, { padding: [40, 40] });
+})();
+</script>

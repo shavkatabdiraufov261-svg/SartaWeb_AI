@@ -1,0 +1,18 @@
+SartaWeb — ikki kabinet (Sartarosh / Mijoz)
+
+Ishga tushirish:
+  pip install -r requirements.txt
+  python manage.py migrate      # MUHIM: yangi jadvallar + mavjud foydalanuvchilar "sartarosh" bo'ladi
+  python manage.py runserver
+
+Manzillar:
+  /                                  Bosh sahifa (Sartarosh / Mijoz tanlash)
+  /accounts/sartarosh/kirish/        Sartarosh kirishi      (/royxat/ — ro'yxatdan o'tish)
+  /accounts/mijoz/kirish/            Mijoz kirishi          (/royxat/ — ro'yxatdan o'tish)
+  /sartarosh/                        Sartarosh kabineti (yangi zakazlar, zakazlar, qarzlar)
+  /sartarosh/mijozlar/               Mijozlar ro'yxati
+  /sartarosh/statistika/             Statistika
+  /mijoz/                            Mijoz kabineti (sartaroshxonalar, zakazlarim)
+  /mijoz/sartaroshxona/<id>/         Xizmat -> sana -> bo'sh vaqt -> ism/telefon -> tasdiqlash
+
+Testlar:  python manage.py test apps

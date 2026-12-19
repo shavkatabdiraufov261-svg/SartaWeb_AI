@@ -1,0 +1,93 @@
+SARTAWEB — TO'LIQ LOYIHA QO'LLANMASI
+====================================
+
+NIMALAR BOR
+- Ikki kabinet: sartarosh va mijoz (zakazlar, qarzlar, mijozlar)
+- Email/parol bilan kirish; Google bilan kirish (kalitlar kiritilsa tugma o'zi paydo bo'ladi)
+- Oylik obuna: /obuna/ sahifasi, karta 9860 1606 3546 2114, chek rasmini yuklash
+- Chek Telegram botdan ikki hisobga boradi: 7538417483 va 279758408
+- Admin chekni tasdiqlaydi -> obuna 30 kunga faollashadi
+- alibekmadaliyev96@gmail.com (Google orqali kirsa) va superuser'dan obuna so'ralmaydi
+- Sartaroshga 1-5 yulduz va izoh; yaxshi baholilar ro'yxatda birinchi
+- Sayt haqida umumiy izohlar: /izohlar/
+- Telefonga ilova qilib o'rnatish: /ilova/ (PWA)
+
+SERVERGA O'RNATISH (PythonAnywhere, birinchi marta)
+1. Files: zipni yuklang, Bash: unzip sartaweb_full.zip
+2. mkvirtualenv sarta --python=python3.13
+   cd ~/claude && pip install -r requirements.txt
+   python manage.py migrate && python manage.py collectstatic --noinput
+   python manage.py createsuperuser
+3. Web: Manual configuration, Python 3.13
+   Source code: /home/USERNAME/claude
+   Virtualenv:  /home/USERNAME/.virtualenvs/sarta
+   Static files: /static/ -> /home/USERNAME/claude/staticfiles
+                 /media/  -> /home/USERNAME/claude/media
+4. WSGI fayl (Web tabidagi havola) ichiga:
+
+   import os, sys
+   sys.path.insert(0, '/home/USERNAME/claude')
+   os.environ['DJANGO_SETTINGS_MODULE'] = 'config.settings'
+   os.environ['DJANGO_DEBUG'] = '0'
+   os.environ['DJANGO_SECRET_KEY'] = 'uzun-tasodifiy-matn'
+   os.environ['DJANGO_ALLOWED_HOSTS'] = 'USERNAME.pythonanywhere.com'
+   os.environ['TELEGRAM_BOT_TOKEN'] = 'bot-tokeni'
+   # ixtiyoriy:
+   # os.environ['GOOGLE_CLIENT_ID'] = '...'
+   # os.environ['GOOGLE_CLIENT_SECRET'] = '...'
+   # os.environ['SUBSCRIPTION_PRICE'] = '50000'
+   from django.core.wsgi import get_wsgi_application
+   application = get_wsgi_application()
+
+5. Web: Reload. Har oy "Run until 1 month from today" tugmasini bosing.
+
+YANGILASH (ma'lumot o'chmaydi: zipda baza va media YO'Q)
+   cd ~ && unzip -o sartaweb_full.zip
+   workon sarta && cd claude
+   pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py collectstatic --noinput
+   Web -> Reload
+
+CHEKNI TASDIQLASH
+   /admin/ -> To'lov cheklari -> katakcha -> Harakat: "Tasdiqlash" -> Yugurish
+   Telegram tekshiruvi: /obuna/telegram-test/  (ikkala odam botga /start yozgan bo'lishi shart)
+
+ZAXIRA
+   Files -> claude/db.sqlite3 ni haftada bir yuklab oling.
+   Bazani (db.sqlite3) ustidan yozib yuboradigan zip'ni hech qachon qayta ochmang.
+
+XAVFSIZLIK
+   Bot tokeni, Google secret va SECRET_KEY faqat WSGI faylda tursin, kodga yozmang.
+
+
+AI MASLAHATCHI (mijoz kabinetida: /mijoz/ai/)
+   - Mijoz rasm yuklasa: yuz shakliga mos soch turmaklari, soch muammolari bo'yicha maslahat,
+     kerakli xizmat va shu xizmat uchun eng mos sartaroshlar (baho, tajriba, diplom, ish rasmlari asosida).
+   - Tavsiya qilingan sartarosh kartasida "Zakaz berish" tugmasi xizmat tanlangan holda ochiladi.
+   - Rasm diskka saqlanmaydi, kichraytirilib faqat Google Gemini API ga yuboriladi.
+   - Bir mijozga soatiga 40 ta xabar limiti bor (apps/aiagent/views.py: HOURLY_LIMIT).
+   WSGI faylga qo'shing:
+      os.environ['GEMINI_API_KEY'] = 'Google AI Studio dan olingan kalit'
+      # ixtiyoriy: os.environ['AI_MODEL'] = 'gemini-2.5-flash'
+   Kalit olish: https://aistudio.google.com/apikey. Yangilagach: Web -> Reload.
+   Eslatma: PythonAnywhere bepul tarifida tashqi saytlarga chiqish cheklangan; generativelanguage.googleapis.com
+   ochiqligini tekshiring (Web -> yoki Bash: curl -I https://generativelanguage.googleapis.com).
+
+
+GEMINI API KALITINI SOZLASH:
+   config/settings.py faylida GEMINI_API_KEY qatorini toping.
+   'BU_YERGA_GEMINI_API_KALITINGIZNI_QOYING' o'rniga Google AI Studio kalitini yozing.
+   Masalan: GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', 'AIza...')
+   Faylni saqlang va serverni qayta ishga tushiring.
+   API kalitni hech kimga yubormang va GitHub'ga joylamang.
+
+
+GEMINI SOCH TURMAGINI RASMDA YARATISH:
+   1. config/settings.py faylida GEMINI_API_KEY qiymatiga Google AI Studio kalitini kiriting.
+   2. AI_MODEL matnli maslahat uchun gemini-2.5-flash bo‘lib qoladi.
+   3. AI_IMAGE_MODEL rasm yaratish uchun gemini-3.1-flash-image.
+   4. Saytni qayta ishga tushiring: python manage.py runserver
+   5. AI sahifasida mijoz suratini yuklang va “Rasmimdagi soch turmagini o‘zgartirib ko‘rsat” deb yuboring.
+   6. Natija chiqqach “Rasmni saqlash” havolasi orqali yuklab oling.
+   Izoh: Google AI Studio API kalitida image modelga kirish bo‘lishi va hisob limitlari ruxsat berishi kerak.
